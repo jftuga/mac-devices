@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.github.jftuga.mac-devices</string>
+    <key>CFBundleName</key>
+    <string>mac-devices</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Lists paired Bluetooth devices.</string>
+    <key>NSCameraUseContinuityCameraDeviceType</key>
+    <true/>
+</dict>
+</plist>
