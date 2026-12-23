@@ -1,0 +1,137 @@
+# Builds, tests and publishes a release when a version tag such as v1.2.3 is pushed, then updates
+# the Homebrew formula. Other tags, such as v1.2.3-rc1, are ignored so they never reach Homebrew.
+# A manual run builds and packages everything but publishes nothing.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions: {}
+
+env:
+  APP_NAME: mac-devices
+
+defaults:
+  run:
+    shell: bash # turns on pipefail, which the default shell does not
+
+jobs:
+  release:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      BIN_PATH: .build/release/mac-devices
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: make test
+
+      - name: Build
+        run: make
+
+      - name: Verify binary
+        run: ${BIN_PATH} --version
+
+      - name: Check version matches tag
+        if: github.event_name == 'push'
+        run: |
+          EXPECTED="${APP_NAME} ${GITHUB_REF_NAME}"
+          ACTUAL="$(${BIN_PATH} --version | sed -n 1p)"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::expected '${EXPECTED}' but the binary reports '${ACTUAL}'; update PGM_VERSION in Program.swift"
+            exit 1
+          fi
+
+      - name: Create tarball
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="$GITHUB_REF_NAME"
+          else
+            VERSION="${GITHUB_SHA::8}"
+          fi
+          DIR="${APP_NAME}_${VERSION}"
+          mkdir "$DIR"
+          cp "$BIN_PATH" LICENSE README.md KNOWN_ISSUES.md "$DIR/"
+          tar -cJf "${DIR}.tar.xz" "$DIR"
+          shasum -a 256 "${DIR}.tar.xz" | tee "${DIR}.tar.xz.sha256"
+          echo "TARBALL=${DIR}.tar.xz" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        with:
+          files: |
+            ${{ env.TARBALL }}
+            ${{ env.TARBALL }}.sha256
+          fail_on_unmatched_files: true
+          overwrite_files: false # replacing a published tarball would break the formula's checksum
+          generate_release_notes: true
+
+  # A separate job, so it can be re-run without rebuilding the release.
+  homebrew:
+    needs: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      TAP_REPO: jftuga/homebrew-tap
+
+    steps:
+      - name: Update Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          TARBALL="${APP_NAME}_${GITHUB_REF_NAME}.tar.xz"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${TARBALL}"
+
+          # Homebrew downloads without credentials, so this fails while the repository is private.
+          if ! curl -fsSL --fail-early --retry 5 --retry-all-errors -O "$URL" -O "${URL}.sha256"; then
+            echo "::error::${URL} is not publicly downloadable; make the repository public, then re-run the failed job"
+            exit 1
+          fi
+          shasum -a 256 -c "${TARBALL}.sha256"
+          SHA256="$(cut -d ' ' -f 1 "${TARBALL}.sha256")"
+
+          cat > "${APP_NAME}.rb" <<EOFORMULA
+          # typed: strict
+          # frozen_string_literal: true
+
+          # Homebrew formula for the mac-devices command-line tool.
+          class MacDevices < Formula
+            desc "List physical and virtual devices, such as cameras, disks and displays"
+            homepage "https://github.com/${GITHUB_REPOSITORY}"
+            url "${URL}"
+            version "${VERSION}"
+            sha256 "${SHA256}"
+            license "MIT"
+
+            depends_on arch: :arm64
+            depends_on macos: :sonoma
+
+            def install
+              bin.install "${APP_NAME}"
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{bin}/${APP_NAME} --version")
+            end
+          end
+          EOFORMULA
+
+          # GitHub requires the current file's SHA to replace it. Listing the directory gives an
+          # empty result on the first release, while a real error, such as a bad token, still fails.
+          CURRENT_SHA="$(gh api "repos/${TAP_REPO}/contents" --jq ".[] | select(.name == \"${APP_NAME}.rb\") | .sha")"
+
+          ARGS=(-f "message=Update ${APP_NAME} to ${VERSION}" -f "content=$(base64 < "${APP_NAME}.rb" | tr -d '\n')")
+          if [ -n "$CURRENT_SHA" ]; then
+            ARGS+=(-f "sha=${CURRENT_SHA}")
+          fi
+          gh api -X PUT "repos/${TAP_REPO}/contents/${APP_NAME}.rb" "${ARGS[@]}" --jq .commit.html_url

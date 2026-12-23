@@ -4,10 +4,18 @@ A macOS command-line tool that lists physical and virtual devices: cameras, micr
 
 It reads macOS frameworks directly and has no third-party dependencies.
 
+## Install
+
+```
+brew install jftuga/tap/mac-devices
+```
+
+The released binary needs an Apple Silicon Mac. On an Intel Mac, build from source.
+
 ## Requirements
 
 - macOS 14 or later
-- Xcode with Swift 6 or later, to build
+- Xcode with Swift 6 or later, to build from source
 
 ## Build
 
