@@ -30,6 +30,8 @@ struct NetworkCollector: DeviceCollector {
         let isVirtual = Self.isVirtual(type: type)
         let hardware = hardwareByName[bsdName]
         let isLinkUp = isLinkUp(bsdName, store: store)
+        // Only the nearest USB device is the adapter. Those above it are hubs, often from another manufacturer.
+        let usbAdapter = hardware?.lineage.first { $0.conforms(to: "IOUSBHostDevice") }
         var details: [String: DetailValue] = ["kind": .text(isWiFi ? "Wi-Fi" : type)]
         if let isLinkUp { details["linkUp"] = .flag(isLinkUp) }
         if let address = SCNetworkInterfaceGetHardwareAddressString(interface) as String? { details["macAddress"] = .text(address) }
@@ -38,7 +40,7 @@ struct NetworkCollector: DeviceCollector {
         return Device(
             category: .network,
             name: (SCNetworkInterfaceGetLocalizedDisplayName(interface) as String?)?.nonBlank ?? bsdName,
-            manufacturer: hardware?.inheritedProperty("USB Vendor Name", as: String.self)?.manufacturerName,
+            manufacturer: usbAdapter?.property("USB Vendor Name", as: String.self)?.manufacturerName,
             identifier: bsdName,
             transport: isVirtual ? "Virtual" : hardware.flatMap(transportName),
             isVirtual: isVirtual,

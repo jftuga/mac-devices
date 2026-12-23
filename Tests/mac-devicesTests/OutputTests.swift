@@ -59,7 +59,7 @@ struct OutputTests {
     }
 
     @MainActor
-    @Test(arguments: [(4268, "DEL"), (1552, "APP"), (0, nil), (0x7FFF, nil), (0x756E_6B6E, nil)] as [(Int, String?)])
+    @Test(arguments: [(4268, "DEL"), (1552, "APP"), (0, nil), (0x7FFF, nil), (0x756E_6B6E, nil), (0x1_0000 + 4268, nil)] as [(Int, String?)])
     func makerCodesAreDecoded(vendor: Int, expected: String?) {
         #expect(DisplayCollector.makerCode(vendor: vendor) == expected)
     }
