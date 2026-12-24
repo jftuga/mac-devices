@@ -9,7 +9,7 @@ struct OptionsTests {
         let options = try Options(arguments: [])
         #expect(options.categories == everyCategory)
         #expect(options.isVirtual == nil)
-        #expect(!options.usesJSON)
+        #expect(options.format == .table)
     }
 
     @Test(arguments: DeviceCategory.allCases)
@@ -29,10 +29,15 @@ struct OptionsTests {
 
     @Test func filtersCombine() throws {
         let options = try Options(arguments: ["--json", "--virtual", "--only", "disks"])
-        #expect(options.usesJSON)
+        #expect(options.format == .json)
         #expect(options.includes(makeDevice(.disk, isVirtual: true)))
         #expect(!options.includes(makeDevice(.disk, isVirtual: false)))
         #expect(!options.includes(makeDevice(.volume, isVirtual: true)))
+    }
+
+    @Test(arguments: [(["--json"], .json), (["--html"], .html), (["--html", "--html"], .html)] as [([String], OutputFormat)])
+    func formatCanBeSelected(arguments: [String], expected: OutputFormat) throws {
+        #expect(try Options(arguments: arguments).format == expected)
     }
 
     @Test func physicalLeavesOutVirtualDevices() throws {
@@ -62,6 +67,7 @@ struct OptionsTests {
         ["--exclude"], ["--exclude", "bluetoth"],
         ["--only", "usb", "--exclude", "disks"],
         ["--virtual", "--physical"],
+        ["--json", "--html"], ["--html", "--json"],
         ["--exclude", DeviceCategory.allCases.map(\.rawValue).joined(separator: ",")]
     ])
     func rejectsInvalidArguments(arguments: [String]) {

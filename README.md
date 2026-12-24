@@ -23,6 +23,8 @@ The released binary needs an Apple Silicon Mac. On an Intel Mac, build from sour
 make          # optimized build: .build/release/mac-devices
 make debug    # debug build: .build/debug/mac-devices
 make run      # build, then list all devices
+make html     # build, then write .build/release/devices.html
+make json     # build, then write .build/release/devices.json
 make test     # run the unit tests
 make clean    # remove build output
 ```
@@ -30,12 +32,13 @@ make clean    # remove build output
 ## Usage
 
 ```
-mac-devices [--json] [--only LIST | --exclude LIST] [--virtual | --physical]
+mac-devices [--json | --html] [--only LIST | --exclude LIST] [--virtual | --physical]
 ```
 
 | Option | Effect |
 |---|---|
 | `--json` | Print a JSON array instead of tables |
+| `--html` | Print a standalone web page instead of tables |
 | `--only LIST` | Show only these devices |
 | `--exclude LIST` | Show all devices except these |
 | `--virtual` | Show only virtual devices |
@@ -72,6 +75,18 @@ List the USB devices connected to a hub, using the hub's ID:
 ```
 mac-devices --json --only usb | jq -r '.[] | select(.details.parent == "0x00100000") | .name'
 ```
+
+Save a web page and open it:
+
+```
+mac-devices --html > devices.html && open devices.html
+```
+
+## HTML output
+
+`--html` prints a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
+
+Press `/` to search and `Esc` to clear the search and filter. If a device type could not be read, the page says why.
 
 ## JSON output
 

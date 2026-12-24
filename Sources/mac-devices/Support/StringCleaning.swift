@@ -20,6 +20,21 @@ extension String {
         String(String.UnicodeScalarView(unicodeScalars.map { $0.isUnsafeInTerminal ? "\u{FFFD}" : $0 }))
     }
 
+    /// The text ready to place in HTML content or a quoted attribute, also without characters that could reorder it.
+    /// Works on scalars because a combining mark after "<" would hide it from a comparison of whole characters.
+    var htmlSafe: String {
+        terminalSafe.unicodeScalars.reduce(into: "") { result, scalar in
+            switch scalar {
+            case "&": result += "&amp;"
+            case "<": result += "&lt;"
+            case ">": result += "&gt;"
+            case "\"": result += "&quot;"
+            case "'": result += "&#39;"
+            default: result.unicodeScalars.append(scalar)
+            }
+        }
+    }
+
     /// Terminal columns the text occupies. Most East Asian characters and emoji take two.
     /// Depends on a UTF-8 LC_CTYPE locale being set.
     var terminalWidth: Int {

@@ -6,23 +6,31 @@ struct UsageError: Error, CustomStringConvertible {
     let description: String
 }
 
+/// How the devices are printed.
+enum OutputFormat {
+    case table
+    case json
+    case html
+}
+
 /// The choices made on the command line.
 struct Options {
     private(set) var showsHelp = false
     private(set) var showsVersion = false
-    private(set) var usesJSON = false
+    private(set) var format = OutputFormat.table
     /// The categories to report. All of them unless --only or --exclude is given.
     private(set) var categories = Set(DeviceCategory.allCases)
     /// Limits output to virtual devices when true and physical devices when false. Nil shows both.
     private(set) var isVirtual: Bool?
 
     static let usage = """
-        Usage: \(PGM_NAME) [--json] [--only LIST | --exclude LIST] [--virtual | --physical]
+        Usage: \(PGM_NAME) [--json | --html] [--only LIST | --exclude LIST] [--virtual | --physical]
 
         List physical and virtual devices.
 
         Options:
           --json          Print a JSON array instead of tables
+          --html          Print a standalone web page instead of tables
           --only LIST     Show only these devices, separated by commas
           --exclude LIST  Show all devices except these, separated by commas
           --virtual       Show only virtual devices
@@ -38,6 +46,7 @@ struct Options {
         Examples:
           \(PGM_NAME) --only cameras,microphones,usb
           \(PGM_NAME) --virtual --exclude volumes
+          \(PGM_NAME) --html > devices.html
         """
 
     static let version = "\(PGM_NAME) v\(PGM_VERSION)\n\(PGM_URL)"
@@ -58,8 +67,10 @@ struct Options {
         var excluded: Set<DeviceCategory> = []
         var remaining = arguments[...]
         while let argument = remaining.popFirst() {
-            if argument == "--json" {
-                usesJSON = true
+            if argument == "--json" || argument == "--html" {
+                let requested: OutputFormat = argument == "--json" ? .json : .html
+                guard format == .table || format == requested else { throw UsageError(description: "--json and --html cannot be used together") }
+                format = requested
             } else if argument == "--virtual" || argument == "--physical" {
                 let wantsVirtual = argument == "--virtual"
                 guard isVirtual == nil || isVirtual == wantsVirtual else { throw UsageError(description: "--virtual and --physical cannot be used together") }
