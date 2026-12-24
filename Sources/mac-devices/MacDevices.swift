@@ -21,31 +21,35 @@ struct MacDevices {
             print(Options.version)
             return
         }
-        let (devices, succeeded) = collect(options)
+        let (devices, failures) = collect(options)
         do {
-            print(options.usesJSON ? try JSONRenderer().render(devices) : TableRenderer(categories: options.categories).render(devices))
+            switch options.format {
+            case .table: print(TableRenderer(categories: options.categories).render(devices))
+            case .json: print(try JSONRenderer().render(devices))
+            case .html: print(HTMLRenderer(categories: options.categories, failures: failures, generatedAt: Date()).render(devices))
+            }
         } catch {
             writeError("could not encode JSON: \(error)")
             exit(EXIT_FAILURE)
         }
-        if !succeeded { exit(EXIT_FAILURE) }
+        if !failures.isEmpty { exit(EXIT_FAILURE) }
     }
 
-    /// Runs the collectors needed for the requested devices and reports whether all of them succeeded.
+    /// Runs the collectors needed for the requested devices and returns why any categories could not be read.
     @MainActor
-    private static func collect(_ options: Options) -> (devices: [Device], succeeded: Bool) {
+    private static func collect(_ options: Options) -> (devices: [Device], failures: [DeviceCategory: String]) {
         let collectors: [any DeviceCollector] = [CameraCollector(), AudioCollector(), DisplayCollector(), DiskCollector(), VolumeCollector(), USBCollector(), ThunderboltCollector(), BluetoothCollector(), NetworkCollector()]
         var devices: [Device] = []
-        var succeeded = true
+        var failures: [DeviceCategory: String] = [:]
         for collector in collectors where options.needs(collector.categories) {
             do {
                 devices += try collector.collect().filter(options.includes)
             } catch {
                 writeError("could not read \(collector.label): \(error)")
-                succeeded = false
+                for category in collector.categories { failures[category] = "\(error)" }
             }
         }
-        return (devices, succeeded)
+        return (devices, failures)
     }
 
     private static func writeError(_ message: String) {
