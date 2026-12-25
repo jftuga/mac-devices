@@ -28,7 +28,7 @@ struct MacDevices {
             switch options.format {
             case .table: print(TableRenderer(categories: options.categories).render(devices))
             case .json: try save(JSONRenderer().render(devices), fileExtension: "json", generatedAt: generatedAt)
-            case .html: try save(HTMLRenderer(categories: options.categories, failures: failures, generatedAt: generatedAt).render(devices), fileExtension: "html", generatedAt: generatedAt)
+            case .html: try save(HTMLRenderer(categories: options.categories, failures: failures, system: SystemInfoCollector().collect(), generatedAt: generatedAt).render(devices), fileExtension: "html", generatedAt: generatedAt)
             }
         } catch let error as EncodingError {
             writeError("could not encode JSON: \(error)")

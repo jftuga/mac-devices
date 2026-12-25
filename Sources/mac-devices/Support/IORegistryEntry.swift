@@ -41,6 +41,12 @@ final class IORegistryEntry {
         return entries
     }
 
+    /// Finds the entry at a path that starts with its plane, such as "IODeviceTree:/product", or returns nil when there is none.
+    static func entry(atPath path: String) -> IORegistryEntry? {
+        let object = IORegistryEntryFromPath(kIOMainPortDefault, path)
+        return object == 0 ? nil : IORegistryEntry(owning: object)
+    }
+
     /// Reads a property, returning nil when it is absent or has a different type.
     func property<Value>(_ key: String, as type: Value.Type = Value.self) -> Value? {
         IORegistryEntryCreateCFProperty(object, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Value

@@ -41,9 +41,9 @@ enum HTMLAssets {
         :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         .icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-        header{background:linear-gradient(var(--sea),var(--sea-deep));color:#fff;padding:20px max(4vw,16px) 40px}
+        header{background:linear-gradient(var(--sea),var(--sea-deep));color:#fff;padding:20px max(4vw,16px) 32px}
         header :focus-visible{outline-color:#fff}
-        .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px;max-width:1240px;margin:0 auto 32px;font-size:15px}
+        .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px;max-width:1240px;margin:0 auto 24px;font-size:15px}
         .top>span{font-weight:600}
         .top div{display:flex;align-items:center;gap:16px}
         .top .theme{gap:0;padding:3px;border-radius:12px;background:#ffffff1f}
@@ -51,23 +51,29 @@ enum HTMLAssets {
         .theme button:hover{background:#ffffff1f}
         .theme button[aria-pressed=true]{background:#fff;color:#00566c}
         .theme .icon{width:20px;height:20px}
-        .mac{width:min(380px,72vw);margin:auto}
-        .lid{display:grid;aspect-ratio:16/10;padding:10px;border-radius:18px 18px 0 0;background:#07181e}
-        .screen{display:grid;place-content:center;text-align:center;border-radius:9px 9px 2px 2px;background:linear-gradient(155deg,#fff 30%,#bfe6f0);color:#073f4f}
-        h1{font:600 24px/1.1 var(--round)}
-        h1 b{display:block;font-size:clamp(68px,20vw,104px);line-height:.95;letter-spacing:-.03em}
-        .screen p{margin-top:8px;font-size:15px}
-        .deck{height:15px;margin:0 -9%;border-radius:2px 2px 14px 14px;background:linear-gradient(#f6f9fa,#9fb0b6)}
-        .deck::before{content:"";display:block;width:18%;height:5px;margin:auto;border-radius:0 0 6px 6px;background:#8b9da4}
+        .stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px 56px;max-width:1240px;margin:auto}
+        .identity,.compute{justify-self:center;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+        .identity b,.compute b{font:600 26px/1.3 var(--round)}
+        .compute b{display:inline-block;min-width:1.4em;font-variant-numeric:tabular-nums}
+        /* Kept at the bottom so the cables always meet the Mac, even when the text beside it is taller. */
+        .mac{align-self:end;width:min(285px,72vw);margin:0 auto}
+        .lid{display:grid;aspect-ratio:16/10;padding:8px;border-radius:14px 14px 0 0;background:#07181e}
+        .screen{display:grid;place-content:center;text-align:center;border-radius:7px 7px 2px 2px;background:linear-gradient(155deg,#fff 30%,#bfe6f0);color:#073f4f}
+        h1{font:600 18px/1.1 var(--round)}
+        h1 b{display:block;font-size:min(78px,22vw);line-height:.95;letter-spacing:-.03em}
+        .screen p{margin-top:6px;font-size:13px}
+        .deck{height:11px;margin:0 -9%;border-radius:2px 2px 10px 10px;background:linear-gradient(#f6f9fa,#9fb0b6)}
+        .deck::before{content:"";display:block;width:18%;height:4px;margin:auto;border-radius:0 0 5px 5px;background:#8b9da4}
 
         nav{width:min(100%,1240px,var(--n)*150px);margin:auto}
-        .cables{display:block;width:100%;height:112px;overflow:visible;fill:none;stroke:#fff;stroke-width:4;animation:plug .9s ease-out}
+        .cables{display:block;width:100%;height:84px;overflow:visible;fill:none;stroke:#fff;stroke-width:3;animation:plug .9s ease-out}
         .cables path{vector-effect:non-scaling-stroke}
-        .cables .empty{stroke-width:2;stroke-dasharray:3 7;opacity:.55}
+        .cables .empty{stroke-width:1.5;stroke-dasharray:3 7;opacity:.55}
         @keyframes plug{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
         nav ul{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-        nav a{display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;padding:0 4px 6px;border-radius:14px;color:#fff;font-size:14px;line-height:1.3;text-align:center;text-decoration:none}
-        nav i{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:#fff;color:#00566c;transition:transform .15s}
+        nav a{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;padding:0 4px 6px;border-radius:14px;color:#fff;font-size:14px;line-height:1.3;text-align:center;text-decoration:none}
+        nav i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:13px;background:#fff;color:#00566c;transition:transform .15s}
+        nav .icon{width:20px;height:20px}
         nav a:hover i{transform:translateY(3px)}
         nav a.empty i{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80}
         nav b{display:block;font:600 26px/1.2 var(--round)}
@@ -121,9 +127,10 @@ enum HTMLAssets {
 
         @media(max-width:1020px){section{grid-template-columns:minmax(0,1fr)}h2{position:static}}
         @media(max-width:860px){
+        .stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;max-width:560px}.mac{grid-area:1/1/2/3}.identity,.compute{grid-row:2;align-self:start;justify-self:start}
         nav{width:min(100%,560px);margin-top:28px}.cables{display:none}
         nav ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-        nav a{flex-direction:row;text-align:left;gap:12px;padding:0}nav i{width:48px;height:48px;flex:none}
+        nav a{flex-direction:row;text-align:left;gap:12px;padding:0}
         nav b{display:inline;font-size:18px}
         }
         @media(max-width:700px){section li{grid-template-columns:minmax(0,1fr)}.id{justify-content:start}#tools{position:static}.top div{flex:1 0 100%;justify-content:space-between}.top .theme{flex:none}html{scroll-padding-top:0}fieldset{flex:0 0 100%}fieldset label{flex:1;text-align:center}}

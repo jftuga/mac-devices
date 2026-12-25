@@ -4,8 +4,8 @@ import Testing
 @testable import mac_devices
 
 struct HTMLTests {
-    private func render(_ devices: [Device], categories: Set<DeviceCategory>, failures: [DeviceCategory: String] = [:]) -> String {
-        HTMLRenderer(categories: categories, failures: failures, generatedAt: Date(timeIntervalSince1970: 0)).render(devices)
+    private func render(_ devices: [Device], categories: Set<DeviceCategory>, failures: [DeviceCategory: String] = [:], system: SystemInfo = SystemInfo()) -> String {
+        HTMLRenderer(categories: categories, failures: failures, system: system, generatedAt: Date(timeIntervalSince1970: 0)).render(devices)
     }
 
     @Test func pageShowsRequestedCategoriesOnly() {
@@ -20,10 +20,10 @@ struct HTMLTests {
     @Test func hostileTextIsEscapedEverywhere() {
         let hostile = "<script>\"'&"
         let device = Device(category: .volume, name: hostile, manufacturer: hostile, identifier: hostile, transport: hostile, isVirtual: false, details: [hostile: .text(hostile)])
-        let page = render([device], categories: [.volume, .usb], failures: [.usb: hostile])
+        let page = render([device], categories: [.volume, .usb], failures: [.usb: hostile], system: SystemInfo(hostname: hostile, modelName: hostile, chip: hostile))
         #expect(!page.contains(hostile))
-        // Name, manufacturer, identifier, transport, detail label, detail value and failure.
-        #expect(page.components(separatedBy: "&lt;script&gt;&quot;&#39;&amp;").count - 1 == 7)
+        // Name, manufacturer, identifier, transport, detail label, detail value, failure, hostname, model and chip.
+        #expect(page.components(separatedBy: "&lt;script&gt;&quot;&#39;&amp;").count - 1 == 10)
     }
 
     @Test(arguments: [("a & b", "a &amp; b"), ("<\u{301}b", "&lt;\u{301}b"), ("a\u{202E}\u{1B}b", "a\u{FFFD}\u{FFFD}b"), ("日本語🎧", "日本語🎧")])
@@ -42,6 +42,18 @@ struct HTMLTests {
         let page = render([makeDevice(.volume, details: ["size": .bytes(size), "available": .bytes(available)])], categories: [.volume])
         #expect(page.contains("% used") == (expected != nil))
         if let expected { #expect(page.contains(expected)) }
+    }
+
+    @Test func macIsDescribedBesideItsDrawing() {
+        let groups = [CoreGroup(name: "Efficiency", count: 6), CoreGroup(name: "Performance", count: 4)]
+        let page = render([], categories: [.usb], system: SystemInfo(hostname: "studio", chip: "Apple M4", memory: "32 GB", cpuCores: 10, coreGroups: groups, gpuCores: 10, neuralEngineCores: 16))
+        for line in ["<b>studio</b>", "<li>Apple M4</li>", "<li>32 GB memory</li>", "<b>10</b> CPU cores (6E/4P)", "<b>10</b> GPU cores", "<b>16</b> ANE cores"] { #expect(page.contains(line)) }
+    }
+
+    @Test func missingSystemValuesAreLeftOut() {
+        let page = render([], categories: [.usb], system: SystemInfo(cpuCores: 8))
+        #expect(page.contains("<b>8</b> CPU cores</li>"))
+        for text in ["GPU cores", "ANE cores", " memory</li>"] { #expect(!page.contains(text)) }
     }
 
     @Test func pageLoadsNothingExternal() {
