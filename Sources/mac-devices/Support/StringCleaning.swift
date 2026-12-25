@@ -2,6 +2,10 @@
 // Volume, USB and Bluetooth names are chosen by whoever made or named the device.
 import Foundation
 
+/// The locale used to measure text. The shell may use the C locale, where wide characters cannot be measured.
+/// It is never changed or freed, so sharing it between threads is safe.
+private nonisolated(unsafe) let measuringLocale = newlocale(LC_CTYPE_MASK, "en_US.UTF-8", nil)
+
 extension String {
     /// The text without surrounding whitespace, or nil when nothing is left.
     var nonBlank: String? {
@@ -36,9 +40,11 @@ extension String {
     }
 
     /// Terminal columns the text occupies. Most East Asian characters and emoji take two.
-    /// Depends on a UTF-8 LC_CTYPE locale being set.
     var terminalWidth: Int {
-        reduce(0) { total, character in total + (character.unicodeScalars.map { max(0, Int(wcwidth(wchar_t($0.value)))) }.max() ?? 0) }
+        // Set only for this thread, because changing the locale of the whole process can crash other threads that use it.
+        let previousLocale = uselocale(measuringLocale)
+        defer { uselocale(previousLocale) }
+        return reduce(0) { total, character in total + (character.unicodeScalars.map { max(0, Int(wcwidth(wchar_t($0.value)))) }.max() ?? 0) }
     }
 }
 

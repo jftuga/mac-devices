@@ -6,14 +6,14 @@ import Foundation
 
 /// A snapshot of the disks known to macOS.
 struct DiskCatalog {
-    /// Every whole disk and disk image, in BSD name order.
+    /// Every whole disk and disk image.
     let disks: [Device]
     private let mediaByName: [String: IORegistryEntry]
 
     init() throws {
         guard let session = DASessionCreate(kCFAllocatorDefault) else { throw CollectorError.unavailable(operation: "DASessionCreate") }
         let media = try IORegistryEntry.services(ofClass: "IOMedia")
-        disks = media.filter(Self.isBackingDisk).compactMap { Self.makeDisk($0, session: session) }.sorted { $0.identifier.localizedStandardCompare($1.identifier) == .orderedAscending }
+        disks = media.filter(Self.isBackingDisk).compactMap { Self.makeDisk($0, session: session) }
         mediaByName = Dictionary(media.compactMap { entry in entry.property("BSD Name", as: String.self).map { ($0, entry) } }, uniquingKeysWith: { first, _ in first })
     }
 

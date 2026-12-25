@@ -41,7 +41,7 @@ struct MacDevices {
         if !failures.isEmpty { exit(EXIT_FAILURE) }
     }
 
-    /// Runs the collectors needed for the requested devices and returns why any categories could not be read.
+    /// Runs the collectors needed for the requested devices. Returns the devices in display order, and why any categories could not be read.
     @MainActor
     private static func collect(_ options: Options) -> (devices: [Device], failures: [DeviceCategory: String]) {
         let collectors: [any DeviceCollector] = [CameraCollector(), AudioCollector(), DisplayCollector(), DiskCollector(), VolumeCollector(), USBCollector(), ThunderboltCollector(), BluetoothCollector(), NetworkCollector()]
@@ -55,7 +55,7 @@ struct MacDevices {
                 for category in collector.categories { failures[category] = "\(error)" }
             }
         }
-        return (devices, failures)
+        return (DeviceOrder.sorted(devices), failures)
     }
 
     /// Saves the text in the current directory and prints the file's name, so scripts can use it.
