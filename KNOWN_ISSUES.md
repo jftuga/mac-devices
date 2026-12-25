@@ -4,9 +4,7 @@
 
 This code has not been run against a real device or setup of this kind:
 
-- Thunderbolt devices
 - Two monitors of the same model. Telling them apart is covered only by unit tests.
-- Virtual cameras
 - DV-style (muxed) cameras
 - Bluetooth microphones and Bluetooth LE audio devices
 - Network volumes other than SMB
@@ -33,13 +31,17 @@ External displays on Intel Macs show `External` instead of the connection type, 
 
 The model name, GPU cores and ANE cores are also left out there, because their sources exist only on Apple silicon.
 
-## Core counts checked on one chip
+## Core counts checked on two chips
 
-The model name and the GPU and ANE core counts come from undocumented IOKit properties, checked only on an M4 MacBook Air. If another chip or a later macOS version names them differently, they are left out of the output.
+The model name and the GPU and ANE core counts come from undocumented IOKit properties, checked only on an M4 MacBook Air and an M4 Pro MacBook Pro. If another chip or a later macOS version names them differently, they are left out of the output.
 
 ## Bluetooth devices that may be missing
 
 Only devices in the macOS pairing list are shown. Bluetooth LE accessories that connect without normal pairing may not appear.
+
+## Bluetooth over SSH
+
+Bluetooth may be reported as "Could not be read", with exit status 1, when the program is run over SSH. On the Mac where this was tested, macOS neither granted access nor asked for it, although the same program could read Bluetooth in a terminal there. To avoid this, run it in a terminal on the Mac itself, or use `--exclude bluetooth`.
 
 ## Unresponsive network shares
 

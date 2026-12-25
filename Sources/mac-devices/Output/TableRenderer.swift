@@ -26,8 +26,6 @@ struct TableRenderer {
     }
 
     func render(_ devices: [Device]) -> String {
-        // The shell may use the C locale, where wide characters cannot be measured.
-        setlocale(LC_CTYPE, "en_US.UTF-8")
         let shown = DeviceCategory.allCases.filter(categories.contains)
         let groups = shown.map { category in (category: category, devices: devices.filter { $0.category == category }) }
         let sections = groups.filter { !$0.devices.isEmpty }.map { section($0.category, devices: $0.devices) }

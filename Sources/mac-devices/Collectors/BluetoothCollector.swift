@@ -1,4 +1,4 @@
-// Lists Bluetooth devices paired with this Mac, with connected devices first.
+// Lists Bluetooth devices paired with this Mac.
 // It reads the saved pairing list through IOBluetooth and does not scan for nearby devices.
 import CoreBluetooth
 import IOBluetooth
@@ -10,16 +10,24 @@ struct BluetoothCollector: DeviceCollector {
 
     func collect() throws -> [Device] {
         let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []
-        // Without this check, denied access would look the same as having no paired devices.
-        if paired.isEmpty && [.denied, .restricted].contains(CBManager.authorization) { throw CollectorError.accessDenied(settingsPane: "Bluetooth") }
-        // Each connection state is read once, so a device that connects meanwhile is not lost or repeated.
-        let devices = paired.map { (isConnected: $0.isConnected(), source: $0) }
-        return (devices.filter(\.isConnected) + devices.filter { !$0.isConnected }).map { makeDevice(from: $0.source, isConnected: $0.isConnected) }
+        // Without access, macOS returns an empty list, which would look the same as having no paired devices.
+        if paired.isEmpty, let error = Self.accessError(for: CBManager.authorization) { throw error }
+        return paired.map(makeDevice)
     }
 
-    private func makeDevice(from bluetoothDevice: IOBluetoothDevice, isConnected: Bool) -> Device {
+    /// Explains why an empty list cannot be trusted, or returns nil when access is allowed.
+    static func accessError(for authorization: CBManagerAuthorization) -> CollectorError? {
+        switch authorization {
+        case .allowedAlways: nil
+        case .denied, .restricted: .accessDenied(settingsPane: "Bluetooth")
+        case .notDetermined: .accessNotGranted(settingsPane: "Bluetooth")
+        @unknown default: .accessNotGranted(settingsPane: "Bluetooth")
+        }
+    }
+
+    private func makeDevice(from bluetoothDevice: IOBluetoothDevice) -> Device {
         let address = bluetoothDevice.addressString ?? "unknown"
-        var details: [String: DetailValue] = ["connected": .flag(isConnected)]
+        var details: [String: DetailValue] = ["connected": .flag(bluetoothDevice.isConnected())]
         if let kind = kind(major: Int(bluetoothDevice.deviceClassMajor), minor: Int(bluetoothDevice.deviceClassMinor)) { details["kind"] = .text(kind) }
         return Device(
             category: .bluetooth,

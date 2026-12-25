@@ -95,6 +95,21 @@ Save a web page and open it:
 open "$(mac-devices --html)"
 ```
 
+## Order of devices
+
+Device types always appear in the same order, and text, JSON and HTML list the devices of each type in the same order:
+
+| Type | Order |
+|---|---|
+| Cameras, microphones, audio outputs, displays, volumes | Name, then ID |
+| Disks | BSD name |
+| USB | ID, which puts each hub before the devices connected to it |
+| Thunderbolt | Position in the chain, then name, then ID |
+| Bluetooth | Connected devices first, then name, then ID |
+| Network interfaces | Interfaces with a link first, then BSD name |
+
+Names ignore case, and numbers in names and BSD names are compared by value, so `disk2` comes before `disk10`.
+
 ## Text output
 
 A column is left out when none of the devices has a value for it. A category whose table is too wide for the terminal window is shown as a list of labels and values instead.
@@ -171,7 +186,7 @@ USB, Thunderbolt and Bluetooth devices are always reported as physical.
 - A USB device connected through a hub has the hub's ID as its parent. USB IDs depend on the port, so they change when a device is moved. A USB 3 hub is listed as two hubs, one for USB 2 devices and one for USB 3 devices.
 - Network interfaces show a link speed (`linkMbps` in JSON) only while the link is up. Wi-Fi never shows it, because its speed changes constantly.
 - A display that mirrors another shows that display's ID under "Mirrors" (`mirrors` in JSON), and reports the resolution it is showing.
-- Only paired Bluetooth devices are listed, with connected devices first.
+- Only paired Bluetooth devices are listed. Reading them needs Bluetooth access, which macOS may not grant over SSH. The exit status is then 1, unless you use `--exclude bluetooth`.
 - See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for limitations and untested hardware.
 
 ## License
