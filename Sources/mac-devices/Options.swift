@@ -29,14 +29,14 @@ struct Options {
         List physical and virtual devices.
 
         Options:
-          --json          Print a JSON array instead of tables
-          --html          Print a standalone web page instead of tables
-          --only LIST     Show only these devices, separated by commas
-          --exclude LIST  Show all devices except these, separated by commas
-          --virtual       Show only virtual devices
-          --physical      Show only physical devices
-          --version       Show the version
-          -h, --help      Show this help
+          -j, --json          Print a JSON array instead of tables
+          -H, --html          Print a standalone web page instead of tables
+          -o, --only LIST     Show only these devices, separated by commas
+          -e, --exclude LIST  Show all devices except these, separated by commas
+          -v, --virtual       Show only virtual devices
+          -p, --physical      Show only physical devices
+          -V, --version       Show the version
+          -h, --help          Show this help
 
         Devices: \(deviceNames)
 
@@ -51,22 +51,35 @@ struct Options {
 
     static let version = "\(PGM_NAME) v\(PGM_VERSION)\n\(PGM_URL)"
 
+    /// The long form of each short flag.
+    static let longFlags = [
+        "-j": "--json",
+        "-H": "--html",
+        "-o": "--only",
+        "-e": "--exclude",
+        "-v": "--virtual",
+        "-p": "--physical",
+        "-V": "--version",
+        "-h": "--help"
+    ]
+
     private static let deviceNames = DeviceCategory.allCases.map(\.rawValue).joined(separator: ", ")
 
     /// Parses arguments, not including the program name. A help or version flag anywhere overrides the rest.
     init(arguments: [String]) throws {
-        if arguments.contains("-h") || arguments.contains("--help") {
+        if arguments.contains(where: { Self.longForm(of: $0) == "--help" }) {
             showsHelp = true
             return
         }
-        if arguments.contains("--version") {
+        if arguments.contains(where: { Self.longForm(of: $0) == "--version" }) {
             showsVersion = true
             return
         }
         var selected: Set<DeviceCategory> = []
         var excluded: Set<DeviceCategory> = []
         var remaining = arguments[...]
-        while let argument = remaining.popFirst() {
+        while let original = remaining.popFirst() {
+            let argument = Self.longForm(of: original)
             if argument == "--json" || argument == "--html" {
                 let requested: OutputFormat = argument == "--json" ? .json : .html
                 guard format == .table || format == requested else { throw UsageError(description: "--json and --html cannot be used together") }
@@ -80,7 +93,7 @@ struct Options {
             } else if let list = try Self.value(of: "--exclude", in: argument, remaining: &remaining) {
                 excluded.formUnion(try Self.parseCategories(list, flag: "--exclude"))
             } else {
-                throw UsageError(description: "unknown argument: \(argument)")
+                throw UsageError(description: "unknown argument: \(original)")
             }
         }
         guard selected.isEmpty || excluded.isEmpty else { throw UsageError(description: "--only and --exclude cannot be used together") }
@@ -97,6 +110,13 @@ struct Options {
     /// Reports whether a device passes every filter.
     func includes(_ device: Device) -> Bool {
         categories.contains(device.category) && (isVirtual == nil || isVirtual == device.isVirtual)
+    }
+
+    /// Replaces a short flag with its long form, keeping any "=LIST" after it. Other arguments are returned unchanged.
+    private static func longForm(of argument: String) -> String {
+        let flag = argument.prefix { $0 != "=" }
+        guard let longFlag = longFlags[String(flag)] else { return argument }
+        return longFlag + argument.dropFirst(flag.count)
     }
 
     /// Returns a flag's list, written as "--flag LIST" or "--flag=LIST", or nil when the argument is not that flag.

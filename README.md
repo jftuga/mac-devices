@@ -37,13 +37,13 @@ mac-devices [--json | --html] [--only LIST | --exclude LIST] [--virtual | --phys
 
 | Option | Effect |
 |---|---|
-| `--json` | Print a JSON array instead of tables |
-| `--html` | Print a standalone web page instead of tables |
-| `--only LIST` | Show only these devices |
-| `--exclude LIST` | Show all devices except these |
-| `--virtual` | Show only virtual devices |
-| `--physical` | Show only physical devices |
-| `--version` | Show the version |
+| `-j`, `--json` | Print a JSON array instead of tables |
+| `-H`, `--html` | Print a standalone web page instead of tables |
+| `-o`, `--only LIST` | Show only these devices |
+| `-e`, `--exclude LIST` | Show all devices except these |
+| `-v`, `--virtual` | Show only virtual devices |
+| `-p`, `--physical` | Show only physical devices |
+| `-V`, `--version` | Show the version |
 | `-h`, `--help` | Show help |
 
 `LIST` is separated by commas and ignores case. The names are `cameras`, `microphones`, `audio-outputs`, `displays`, `disks`, `volumes`, `usb`, `thunderbolt`, `bluetooth` and `network`.
