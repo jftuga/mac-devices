@@ -17,12 +17,12 @@ struct OptionsTests {
         #expect(try Options(arguments: ["--only", category.rawValue]).categories == [category])
     }
 
-    @Test(arguments: [["--only", "USB, Audio Outputs"], ["--only=usb,audio-outputs"], ["--only", "usb", "--only", "audio-outputs"]])
+    @Test(arguments: [["--only", "USB, Audio Outputs"], ["--only=usb,audio-outputs"], ["--only", "usb", "--only", "audio-outputs"], ["-o", "USB, Audio Outputs"], ["-o=usb,audio-outputs"], ["-o", "usb", "--only", "audio-outputs"]])
     func onlyAcceptsEverySpelling(arguments: [String]) throws {
         #expect(try Options(arguments: arguments).categories == [.usb, .audioOutput])
     }
 
-    @Test(arguments: [["--exclude", "bluetooth,disks"], ["--exclude=Bluetooth", "--exclude", "disks"]])
+    @Test(arguments: [["--exclude", "bluetooth,disks"], ["--exclude=Bluetooth", "--exclude", "disks"], ["-e", "bluetooth,disks"], ["-e=Bluetooth", "--exclude", "disks"]])
     func excludeKeepsEverythingElse(arguments: [String]) throws {
         #expect(try Options(arguments: arguments).categories == everyCategory.subtracting([.bluetooth, .disk]))
     }
@@ -35,7 +35,7 @@ struct OptionsTests {
         #expect(!options.includes(makeDevice(.volume, isVirtual: true)))
     }
 
-    @Test(arguments: [(["--json"], .json), (["--html"], .html), (["--html", "--html"], .html)] as [([String], OutputFormat)])
+    @Test(arguments: [(["--json"], .json), (["--html"], .html), (["--html", "--html"], .html), (["-j"], .json), (["-H"], .html), (["-H", "--html"], .html)] as [([String], OutputFormat)])
     func formatCanBeSelected(arguments: [String], expected: OutputFormat) throws {
         #expect(try Options(arguments: arguments).format == expected)
     }
@@ -46,6 +46,11 @@ struct OptionsTests {
         #expect(!options.includes(makeDevice(.camera, isVirtual: true)))
     }
 
+    @Test(arguments: [("-v", true), ("--virtual", true), ("-p", false), ("--physical", false)])
+    func virtualAndPhysicalHaveShortFlags(flag: String, isVirtual: Bool) throws {
+        #expect(try Options(arguments: [flag]).isVirtual == isVirtual)
+    }
+
     @Test func onlyNeededCategoriesAreRead() throws {
         #expect(try Options(arguments: []).needs([.bluetooth]))
         #expect(try Options(arguments: ["--physical"]).needs([.bluetooth]))
@@ -54,11 +59,27 @@ struct OptionsTests {
         #expect(try !Options(arguments: ["--exclude", "disks"]).needs([.disk]))
     }
 
-    @Test func helpAndVersionOverrideInvalidArguments() throws {
-        #expect(try Options(arguments: ["--bogus", "--version"]).showsVersion)
-        let options = try Options(arguments: ["--bogus", "--version", "--help"])
+    @Test(arguments: [("--version", "--help"), ("-V", "-h")])
+    func helpAndVersionOverrideInvalidArguments(version: String, help: String) throws {
+        #expect(try Options(arguments: ["--bogus", version]).showsVersion)
+        let options = try Options(arguments: ["--bogus", version, help])
         #expect(options.showsHelp)
         #expect(!options.showsVersion)
+    }
+
+    @Test func helpListsEveryShortFlag() {
+        for (short, long) in Options.longFlags {
+            #expect(Options.usage.contains("  \(short), \(long) "))
+        }
+    }
+
+    @Test func unknownArgumentIsReportedAsTyped() {
+        do {
+            _ = try Options(arguments: ["-j=usb"])
+            Issue.record("-j=usb was accepted")
+        } catch {
+            #expect("\(error)" == "unknown argument: -j=usb")
+        }
     }
 
     @Test(arguments: [
@@ -68,6 +89,8 @@ struct OptionsTests {
         ["--only", "usb", "--exclude", "disks"],
         ["--virtual", "--physical"],
         ["--json", "--html"], ["--html", "--json"],
+        ["-x"], ["-jv"], ["-j=usb"], ["-o"], ["-o="], ["-o", "-j"], ["-e"],
+        ["-o", "usb", "-e", "disks"], ["-v", "-p"], ["-j", "-H"], ["-j", "--html"],
         ["--exclude", DeviceCategory.allCases.map(\.rawValue).joined(separator: ",")]
     ])
     func rejectsInvalidArguments(arguments: [String]) {
