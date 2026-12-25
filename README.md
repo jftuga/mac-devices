@@ -90,6 +90,8 @@ open "$(mac-devices --html)"
 
 `--html` saves a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
 
+The top of the page also describes the Mac itself: local hostname, model, chip, memory, macOS version, and the number of CPU, GPU and Neural Engine (ANE) cores. `6E/4P` means six efficiency and four performance cores. Anything macOS does not report is left out. The table and JSON output do not include these.
+
 Press `/` to search and `Esc` to clear the search and filter. If a device type could not be read, the page says why.
 
 ## JSON output
@@ -129,7 +131,7 @@ USB, Thunderbolt and Bluetooth devices are always reported as physical.
 
 - A device can appear more than once. A USB webcam is listed under both cameras and USB, and an audio device with inputs and outputs is listed under both.
 - VPN tunnels and internal macOS interfaces are not listed. Some unfamiliar inactive Ethernet interfaces can appear, because macOS creates them for its USB-C ports.
-- Output can include serial numbers and MAC addresses. Check it before sharing.
+- Output can include serial numbers and MAC addresses, and the HTML page includes the hostname. Check it before sharing.
 - A USB device connected through a hub has the hub's ID as `parent`. USB IDs depend on the port, so they change when a device is moved. A USB 3 hub is listed as two hubs, one for USB 2 devices and one for USB 3 devices.
 - Network interfaces show `linkMbps` only while the link is up. Wi-Fi never shows it, because its speed changes constantly.
 - A display that mirrors another has that display's ID as `mirrors`, and reports the resolution it is showing.

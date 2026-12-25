@@ -9,6 +9,8 @@ struct HTMLRenderer {
     let categories: Set<DeviceCategory>
     /// Why a category could not be read. Shown in the page because a saved file loses what was printed to stderr.
     let failures: [DeviceCategory: String]
+    /// The Mac itself, described on both sides of its drawing.
+    let system: SystemInfo
     let generatedAt: Date
 
     /// Readable labels for detail keys. A key that is not listed is shown as is.
@@ -44,9 +46,13 @@ struct HTMLRenderer {
             <body>
             <header>
             <div class="top"><span>Devices on this Mac</span><div><time datetime="\(generatedAt.ISO8601Format())">\(generatedAt.formatted(date: .long, time: .shortened).htmlSafe)</time>\(themeButtons)</div></div>
+            <div class="stage">
+            \(identity)
             <div class="mac">
             <div class="lid"><div class="screen"><h1><b>\(devices.count)</b> \(devices.count == 1 ? "device" : "devices")</h1><p>\(devices.count - virtualCount) physical, \(virtualCount) virtual</p></div></div>
             <div class="deck"></div>
+            </div>
+            \(compute)
             </div>
             <nav aria-label="Device types" style="--n:\(groups.count)">
             \(cables(isPlugged: groups.map { !$0.devices.isEmpty }))
@@ -60,13 +66,29 @@ struct HTMLRenderer {
             \(groups.map { section($0.category, devices: $0.devices) }.joined(separator: "\n"))
             <p id="no-match" role="status" hidden>No devices match.</p>
             </main>
-            <footer><p>This page can include serial numbers and MAC addresses. Check it before sharing.</p><p><a href="\(PGM_URL)">\(PGM_NAME)</a> v\(PGM_VERSION)</p></footer>
+            <footer><p>This page can include the hostname, serial numbers and MAC addresses. Check it before sharing.</p><p><a href="\(PGM_URL)">\(PGM_NAME)</a> v\(PGM_VERSION)</p></footer>
             <script>
             \(HTMLAssets.script)
             </script>
             </body>
             </html>
             """
+    }
+
+    /// Which Mac this is, shown to the left of the drawing.
+    private var identity: String {
+        let hostname = system.hostname.map { "<li><b>\($0.htmlSafe)</b></li>" }
+        let lines = [system.modelName, system.chip, system.memory.map { "\($0) memory" }, system.osVersion].compactMap { $0.map { "<li>\($0.htmlSafe)</li>" } }
+        return "<ul class=\"identity\" aria-label=\"This Mac\">\(([hostname].compactMap { $0 } + lines).joined())</ul>"
+    }
+
+    /// The Mac's processors, shown to the right of the drawing.
+    private var compute: String {
+        let groups = system.coreGroupSummary.map { " (\($0.htmlSafe))" } ?? ""
+        let lines = [(system.cpuCores, "CPU cores\(groups)"), (system.gpuCores, "GPU cores"), (system.neuralEngineCores, "ANE cores")].compactMap { count, label in
+            count.map { "<li><b>\($0)</b> \(label)</li>" }
+        }
+        return "<ul class=\"compute\" aria-label=\"Processors\">\(lines.joined())</ul>"
     }
 
     /// Buttons that override the system's light or dark setting. The script reveals them.
