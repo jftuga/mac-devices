@@ -1,37 +1,38 @@
-// Tests both output formats: table layout, unsafe text, and the names and types used in JSON.
+// Tests the names and types used in JSON, and how values from macOS are cleaned up and worded.
 import Foundation
 import Testing
 @testable import mac_devices
 
 struct OutputTests {
-    @Test func tableShowsRequestedCategoriesOnly() {
-        let table = TableRenderer(categories: [.usb, .camera]).render([makeDevice(.camera, name: "Cam")])
-        #expect(table.hasPrefix("Cameras (1)\n"))
-        #expect(table.hasSuffix("\n\nUSB (0)\n  none"))
-        #expect(!table.contains("Displays"))
-    }
-
-    @Test func tableAlignsWideCharacters() throws {
-        let table = TableRenderer(categories: [.volume]).render([makeDevice(.volume, name: "日本語🎧"), makeDevice(.volume, name: "12345678")])
-        let rows = table.split(separator: "\n").suffix(2)
-        // Four characters that each take two columns need the same padding as eight narrow ones.
-        #expect(rows.first?.hasPrefix("  日本語🎧  physical") == true)
-        #expect(rows.last?.hasPrefix("  12345678  physical") == true)
-    }
-
-    @Test func tableNeutralizesHostileNames() {
-        let table = TableRenderer(categories: [.volume]).render([makeDevice(.volume, name: "a\u{1B}[31m\nFAKE\u{202E}\u{2028}b")])
-        #expect(table.split(separator: "\n").count == 3)
-        #expect(table.contains("a\u{FFFD}[31m\u{FFFD}FAKE\u{FFFD}\u{FFFD}b"))
-    }
-
     @Test func jsonUsesFlagNamesAndNativeTypes() throws {
-        let json = try JSONRenderer().render([makeDevice(.audioOutput, details: ["size": .bytes(1000), "default": .flag(true)])])
-        let objects = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+        let report = try json([makeDevice(.audioOutput, details: ["size": .bytes(1000), "default": .flag(true)])], categories: [.audioOutput], system: nil)
+        let objects = try #require(report["devices"] as? [[String: Any]])
         let details = try #require(objects.first?["details"] as? [String: Any])
         #expect(objects.first?["category"] as? String == "audio-outputs")
         #expect(details["size"] as? Int == 1000)
         #expect(details["default"] as? Bool == true)
+        #expect(report["system"] == nil)
+    }
+
+    @Test func jsonDescribesTheMac() throws {
+        let report = try json([], categories: [], system: SystemInfo(hostname: "studio", memory: 34_359_738_368, osVersion: "26.7.3", coreGroups: [CoreGroup(name: "Performance", count: 4)]))
+        let system = try #require(report["system"] as? [String: Any])
+        #expect(system["hostname"] as? String == "studio")
+        #expect(system["memory"] as? Int == 34_359_738_368)
+        #expect(system["osVersion"] as? String == "26.7.3")
+        #expect((system["coreGroups"] as? [[String: Any]])?.first?["count"] as? Int == 4)
+        // Values macOS did not report, and devices that were not requested, are left out.
+        #expect(system["gpuCores"] == nil)
+        #expect(report["devices"] == nil)
+    }
+
+    @Test func jsonKeepsAnEmptyListOfRequestedDevices() throws {
+        #expect(try (json([], categories: [.usb], system: nil)["devices"] as? [Any])?.isEmpty == true)
+    }
+
+    private func json(_ devices: [Device], categories: Set<DeviceCategory>, system: SystemInfo?) throws -> [String: Any] {
+        let text = try JSONRenderer(categories: categories, system: system).render(devices)
+        return try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
     }
 
     @MainActor

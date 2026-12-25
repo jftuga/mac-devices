@@ -56,7 +56,7 @@ enum HTMLAssets {
         .identity b,.compute b{font:600 26px/1.3 var(--round)}
         .compute b{display:inline-block;min-width:1.4em;font-variant-numeric:tabular-nums}
         /* Kept at the bottom so the cables always meet the Mac, even when the text beside it is taller. */
-        .mac{align-self:end;width:min(285px,72vw);margin:0 auto}
+        .mac{grid-column:2;align-self:end;width:min(285px,72vw);margin:0 auto}
         .lid{display:grid;aspect-ratio:16/10;padding:8px;border-radius:14px 14px 0 0;background:#07181e}
         .screen{display:grid;place-content:center;text-align:center;border-radius:7px 7px 2px 2px;background:linear-gradient(155deg,#fff 30%,#bfe6f0);color:#073f4f}
         h1{font:600 18px/1.1 var(--round)}
@@ -138,7 +138,29 @@ enum HTMLAssets {
         @media print{#tools,.theme,.id button{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{display:block}h2{position:static;break-after:avoid}section li{break-inside:avoid}}
         """
 
-    static let script = """
+    /// Runs the theme buttons, which every page has.
+    static let themeScript = """
+        {
+        // The page follows the system until the reader picks a theme, and again after a reload.
+        const theme = document.querySelector('.theme'), systemIsDark = matchMedia('(prefers-color-scheme: dark)');
+        const showTheme = () => {
+          const current = document.documentElement.dataset.theme ?? (systemIsDark.matches ? 'dark' : 'light');
+          for (const button of theme.children) button.setAttribute('aria-pressed', button.value === current);
+        };
+        theme.addEventListener('click', event => {
+          const button = event.target.closest('button');
+          if (!button) return;
+          document.documentElement.dataset.theme = button.value;
+          showTheme();
+        });
+        systemIsDark.addEventListener('change', showTheme);
+        showTheme();
+        theme.hidden = false;
+        }
+        """
+
+    /// Runs search, filtering and copying. It needs the toolbar and the list of devices.
+    static let deviceScript = """
         {
         const tools = document.getElementById('tools'), search = document.getElementById('search');
         // Ignores case and lets typed straight quotes match curly ones, which macOS puts in names such as "John’s iPhone".
@@ -220,22 +242,6 @@ enum HTMLAssets {
           button.classList.add('copied');
           setTimeout(() => button.classList.remove('copied'), 1200);
         };
-
-        // The page follows the system until the reader picks a theme, and again after a reload.
-        const theme = document.querySelector('.theme'), systemIsDark = matchMedia('(prefers-color-scheme: dark)');
-        const showTheme = () => {
-          const current = document.documentElement.dataset.theme ?? (systemIsDark.matches ? 'dark' : 'light');
-          for (const button of theme.children) button.setAttribute('aria-pressed', button.value === current);
-        };
-        theme.addEventListener('click', event => {
-          const button = event.target.closest('button');
-          if (!button) return;
-          document.documentElement.dataset.theme = button.value;
-          showTheme();
-        });
-        systemIsDark.addEventListener('change', showTheme);
-        showTheme();
-        theme.hidden = false;
 
         tools.hidden = false;
         tools.addEventListener('input', applyFilters);

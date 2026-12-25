@@ -8,6 +8,7 @@ struct OptionsTests {
     @Test func defaultsShowEverythingAsTables() throws {
         let options = try Options(arguments: [])
         #expect(options.categories == everyCategory)
+        #expect(options.includesSystem)
         #expect(options.isVirtual == nil)
         #expect(options.format == .table)
     }
@@ -25,6 +26,17 @@ struct OptionsTests {
     @Test(arguments: [["--exclude", "bluetooth,disks"], ["--exclude=Bluetooth", "--exclude", "disks"], ["-e", "bluetooth,disks"], ["-e=Bluetooth", "--exclude", "disks"]])
     func excludeKeepsEverythingElse(arguments: [String]) throws {
         #expect(try Options(arguments: arguments).categories == everyCategory.subtracting([.bluetooth, .disk]))
+    }
+
+    @Test(arguments: [
+        (["--only", "system"], true, 0), (["--only", "System,usb"], true, 1), (["--only", "usb"], false, 1),
+        (["--exclude", "system"], false, DeviceCategory.allCases.count), (["--exclude", "usb"], true, DeviceCategory.allCases.count - 1),
+        (["--exclude", DeviceCategory.allCases.map(\.rawValue).joined(separator: ",")], true, 0), (["--virtual"], true, DeviceCategory.allCases.count)
+    ])
+    func systemIsSelectedLikeADevice(arguments: [String], includesSystem: Bool, categoryCount: Int) throws {
+        let options = try Options(arguments: arguments)
+        #expect(options.includesSystem == includesSystem)
+        #expect(options.categories.count == categoryCount)
     }
 
     @Test func filtersCombine() throws {
@@ -91,7 +103,7 @@ struct OptionsTests {
         ["--json", "--html"], ["--html", "--json"],
         ["-x"], ["-jv"], ["-j=usb"], ["-o"], ["-o="], ["-o", "-j"], ["-e"],
         ["-o", "usb", "-e", "disks"], ["-v", "-p"], ["-j", "-H"], ["-j", "--html"],
-        ["--exclude", DeviceCategory.allCases.map(\.rawValue).joined(separator: ",")]
+        ["--exclude", "system," + DeviceCategory.allCases.map(\.rawValue).joined(separator: ",")]
     ])
     func rejectsInvalidArguments(arguments: [String]) {
         #expect(throws: UsageError.self) { try Options(arguments: arguments) }

@@ -23,12 +23,13 @@ struct MacDevices {
             return
         }
         let (devices, failures) = collect(options)
+        let system = options.includesSystem ? SystemInfoCollector().collect() : nil
         let generatedAt = Date()
         do {
             switch options.format {
-            case .table: print(TableRenderer(categories: options.categories).render(devices))
-            case .json: try save(JSONRenderer().render(devices), fileExtension: "json", generatedAt: generatedAt)
-            case .html: try save(HTMLRenderer(categories: options.categories, failures: failures, system: SystemInfoCollector().collect(), generatedAt: generatedAt).render(devices), fileExtension: "html", generatedAt: generatedAt)
+            case .table: print(TableRenderer(categories: options.categories, failures: failures, system: system, terminal: .standardOutput()).render(devices))
+            case .json: try save(JSONRenderer(categories: options.categories, system: system).render(devices), fileExtension: "json", generatedAt: generatedAt)
+            case .html: try save(HTMLRenderer(categories: options.categories, failures: failures, system: system, generatedAt: generatedAt).render(devices), fileExtension: "html", generatedAt: generatedAt)
             }
         } catch let error as EncodingError {
             writeError("could not encode JSON: \(error)")
