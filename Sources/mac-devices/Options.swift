@@ -6,7 +6,7 @@ struct UsageError: Error, CustomStringConvertible {
     let description: String
 }
 
-/// How the devices are printed.
+/// How the devices are reported. Tables are printed, and the other formats are saved to a file.
 enum OutputFormat {
     case table
     case json
@@ -29,8 +29,8 @@ struct Options {
         List physical and virtual devices.
 
         Options:
-          -j, --json          Print a JSON array instead of tables
-          -H, --html          Print a standalone web page instead of tables
+          -j, --json          Save a JSON array to a file instead of printing tables
+          -H, --html          Save a web page to a file instead of printing tables
           -o, --only LIST     Show only these devices, separated by commas
           -e, --exclude LIST  Show all devices except these, separated by commas
           -v, --virtual       Show only virtual devices
@@ -40,13 +40,16 @@ struct Options {
 
         Devices: \(deviceNames)
 
+        --json and --html save to devices--YYMMDD.hhmmss.json or .html in the current
+        directory and print the file's name.
+
         In scripts, prefer --only. Device types added in later versions will appear
         in --exclude output.
 
         Examples:
           \(PGM_NAME) --only cameras,microphones,usb
           \(PGM_NAME) --virtual --exclude volumes
-          \(PGM_NAME) --html > devices.html
+          open "$(\(PGM_NAME) --html)"
         """
 
     static let version = "\(PGM_NAME) v\(PGM_VERSION)\n\(PGM_URL)"

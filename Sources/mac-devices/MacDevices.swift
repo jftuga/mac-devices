@@ -1,4 +1,5 @@
 // Entry point for mac-devices: runs the collectors that are needed and prints the result.
+// JSON and HTML are saved to a file in the current directory, and only the file's name is printed.
 // If one collector fails, the others still run, a message goes to stderr and the exit status is 1.
 import Foundation
 
@@ -22,14 +23,18 @@ struct MacDevices {
             return
         }
         let (devices, failures) = collect(options)
+        let generatedAt = Date()
         do {
             switch options.format {
             case .table: print(TableRenderer(categories: options.categories).render(devices))
-            case .json: print(try JSONRenderer().render(devices))
-            case .html: print(HTMLRenderer(categories: options.categories, failures: failures, generatedAt: Date()).render(devices))
+            case .json: try save(JSONRenderer().render(devices), fileExtension: "json", generatedAt: generatedAt)
+            case .html: try save(HTMLRenderer(categories: options.categories, failures: failures, generatedAt: generatedAt).render(devices), fileExtension: "html", generatedAt: generatedAt)
             }
-        } catch {
+        } catch let error as EncodingError {
             writeError("could not encode JSON: \(error)")
+            exit(EXIT_FAILURE)
+        } catch {
+            writeError("could not save the output: \(error.localizedDescription)")
             exit(EXIT_FAILURE)
         }
         if !failures.isEmpty { exit(EXIT_FAILURE) }
@@ -50,6 +55,13 @@ struct MacDevices {
             }
         }
         return (devices, failures)
+    }
+
+    /// Saves the text in the current directory and prints the file's name, so scripts can use it.
+    private static func save(_ text: String, fileExtension: String, generatedAt: Date) throws {
+        let file = OutputFile(fileExtension: fileExtension, generatedAt: generatedAt)
+        try file.save(text)
+        print(file.name)
     }
 
     private static func writeError(_ message: String) {

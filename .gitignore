@@ -3,5 +3,5 @@
 *.xcodeproj/
 DerivedData/
 .DS_Store
-devices.html
-devices.json
+devices--*.html
+devices--*.json

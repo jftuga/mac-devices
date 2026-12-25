@@ -23,8 +23,8 @@ The released binary needs an Apple Silicon Mac. On an Intel Mac, build from sour
 make          # optimized build: .build/release/mac-devices
 make debug    # debug build: .build/debug/mac-devices
 make run      # build, then list all devices
-make html     # build, then write .build/release/devices.html
-make json     # build, then write .build/release/devices.json
+make html     # build, then write .build/release/devices--YYMMDD.hhmmss.html
+make json     # build, then write .build/release/devices--YYMMDD.hhmmss.json
 make test     # run the unit tests
 make clean    # remove build output
 ```
@@ -37,8 +37,8 @@ mac-devices [--json | --html] [--only LIST | --exclude LIST] [--virtual | --phys
 
 | Option | Effect |
 |---|---|
-| `-j`, `--json` | Print a JSON array instead of tables |
-| `-H`, `--html` | Print a standalone web page instead of tables |
+| `-j`, `--json` | Save a JSON array to a file instead of printing tables |
+| `-H`, `--html` | Save a standalone web page to a file instead of printing tables |
 | `-o`, `--only LIST` | Show only these devices |
 | `-e`, `--exclude LIST` | Show all devices except these |
 | `-v`, `--virtual` | Show only virtual devices |
@@ -49,6 +49,10 @@ mac-devices [--json | --html] [--only LIST | --exclude LIST] [--virtual | --phys
 `LIST` is separated by commas and ignores case. The names are `cameras`, `microphones`, `audio-outputs`, `displays`, `disks`, `volumes`, `usb`, `thunderbolt`, `bluetooth` and `network`.
 
 In scripts, prefer `--only`. Device types added in later versions will appear in `--exclude` output.
+
+### Saved files
+
+`--json` and `--html` save to `devices--YYMMDD.hhmmss.json` or `devices--YYMMDD.hhmmss.html` in the current directory, using the local date and 24-hour time. Only the file's name is printed, so a script can pass it to another command. An existing file is never replaced: a second run in the same format within the same second fails.
 
 ### Examples
 
@@ -67,24 +71,24 @@ Disks (1)
 List the names of all virtual devices:
 
 ```
-mac-devices --json --virtual | jq -r '.[].name'
+jq -r '.[].name' "$(mac-devices --json --virtual)"
 ```
 
 List the USB devices connected to a hub, using the hub's ID:
 
 ```
-mac-devices --json --only usb | jq -r '.[] | select(.details.parent == "0x00100000") | .name'
+jq -r '.[] | select(.details.parent == "0x00100000") | .name' "$(mac-devices --json --only usb)"
 ```
 
 Save a web page and open it:
 
 ```
-mac-devices --html > devices.html && open devices.html
+open "$(mac-devices --html)"
 ```
 
 ## HTML output
 
-`--html` prints a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
+`--html` saves a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
 
 Press `/` to search and `Esc` to clear the search and filter. If a device type could not be read, the page says why.
 
@@ -118,7 +122,7 @@ USB, Thunderbolt and Bluetooth devices are always reported as physical.
 | Status | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | At least one device type could not be read. The others are still printed. |
+| 1 | At least one device type could not be read. The others are still reported. Also used when the output file could not be saved. |
 | 64 | Invalid arguments |
 
 ## Notes

@@ -17,14 +17,14 @@ debug:
 run: build
 	.build/release/mac-devices
 
-# Output: .build/release/devices.html
-# Written to a file because build messages would mix with the page on stdout.
+# Output: .build/release/devices--YYMMDD.hhmmss.html
+# Runs in the build directory because the file is saved in the current directory.
 html: build
-	.build/release/mac-devices --html > .build/release/devices.html
+	cd .build/release && ./mac-devices --html
 
-# Output: .build/release/devices.json
+# Output: .build/release/devices--YYMMDD.hhmmss.json
 json: build
-	.build/release/mac-devices --json > .build/release/devices.json
+	cd .build/release && ./mac-devices --json
 
 test:
 	swift test
