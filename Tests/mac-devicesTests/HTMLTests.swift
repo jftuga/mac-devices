@@ -4,7 +4,7 @@ import Testing
 @testable import mac_devices
 
 struct HTMLTests {
-    private func render(_ devices: [Device], categories: Set<DeviceCategory>, failures: [DeviceCategory: String] = [:], system: SystemInfo = SystemInfo()) -> String {
+    private func render(_ devices: [Device], categories: Set<DeviceCategory>, failures: [DeviceCategory: String] = [:], system: SystemInfo? = SystemInfo()) -> String {
         HTMLRenderer(categories: categories, failures: failures, system: system, generatedAt: Date(timeIntervalSince1970: 0)).render(devices)
     }
 
@@ -46,14 +46,34 @@ struct HTMLTests {
 
     @Test func macIsDescribedBesideItsDrawing() {
         let groups = [CoreGroup(name: "Efficiency", count: 6), CoreGroup(name: "Performance", count: 4)]
-        let page = render([], categories: [.usb], system: SystemInfo(hostname: "studio", chip: "Apple M4", memory: "32 GB", cpuCores: 10, coreGroups: groups, gpuCores: 10, neuralEngineCores: 16))
-        for line in ["<b>studio</b>", "<li>Apple M4</li>", "<li>32 GB memory</li>", "<b>10</b> CPU cores (6E/4P)", "<b>10</b> GPU cores", "<b>16</b> ANE cores"] { #expect(page.contains(line)) }
+        let page = render([], categories: [.usb], system: SystemInfo(hostname: "studio", chip: "Apple M4", memory: 34_359_738_368, osVersion: "26.7.3", cpuCores: 10, coreGroups: groups, gpuCores: 10, neuralEngineCores: 16))
+        for line in ["<b>studio</b>", "<li>Apple M4</li>", "<li>32 GB memory</li>", "<li>macOS 26.7.3</li>", "<b>10</b> CPU cores (6E/4P)", "<b>10</b> GPU cores", "<b>16</b> ANE cores"] { #expect(page.contains(line)) }
     }
 
     @Test func missingSystemValuesAreLeftOut() {
         let page = render([], categories: [.usb], system: SystemInfo(cpuCores: 8))
         #expect(page.contains("<b>8</b> CPU cores</li>"))
         for text in ["GPU cores", "ANE cores", " memory</li>"] { #expect(!page.contains(text)) }
+    }
+
+    @Test func macIsLeftOutWhenNotRequested() {
+        let page = render([], categories: [.usb], system: nil)
+        #expect(!page.contains("class=\"identity\""))
+        #expect(!page.contains("class=\"compute\""))
+        #expect(page.contains("<b>0</b> devices"))
+    }
+
+    @Test func pageForTheMacAloneHasNoDeviceList() {
+        let page = render([], categories: [], system: SystemInfo(hostname: "studio"))
+        #expect(page.contains("<b>studio</b>"))
+        // The device script would fail without the elements it controls.
+        for text in ["0</b> devices", "<nav", "<main>", "id=\"tools\"", "getElementById('tools')"] { #expect(!page.contains(text)) }
+    }
+
+    @Test(arguments: [([true, false], true), ([true, true], false), ([false], false), ([], false)])
+    func typeFilterIsOfferedOnlyWhenItWouldChangeSomething(areVirtual: [Bool], isOffered: Bool) {
+        let page = render(areVirtual.map { makeDevice(.disk, isVirtual: $0) }, categories: [.disk])
+        #expect(page.contains("<fieldset>") == isOffered)
     }
 
     @Test func pageLoadsNothingExternal() {

@@ -11,7 +11,7 @@ struct SystemInfoCollector {
             hostname: (SCDynamicStoreCopyLocalHostName(nil) as String?)?.nonBlank,
             modelName: modelName(),
             chip: sysctlText("machdep.cpu.brand_string"),
-            memory: ByteCountFormatter.string(fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory), countStyle: .memory),
+            memory: Int(ProcessInfo.processInfo.physicalMemory),
             osVersion: osVersion(),
             cpuCores: sysctlInteger("hw.physicalcpu"),
             coreGroups: coreGroups(),
@@ -29,7 +29,7 @@ struct SystemInfoCollector {
     private func osVersion() -> String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let patch = version.patchVersion > 0 ? ".\(version.patchVersion)" : ""
-        return "macOS \(version.majorVersion).\(version.minorVersion)\(patch)"
+        return "\(version.majorVersion).\(version.minorVersion)\(patch)"
     }
 
     /// Reads the kinds of CPU core. The kernel lists the fastest first, so the order is reversed.

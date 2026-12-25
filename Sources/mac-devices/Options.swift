@@ -1,5 +1,5 @@
 // Parses the command-line arguments into the options main needs.
-// Device names in --only and --exclude ignore case, and "audio outputs" may be written with a space or a hyphen.
+// Names in --only and --exclude ignore case, and "audio outputs" may be written with a space or a hyphen.
 
 /// An invalid command line.
 struct UsageError: Error, CustomStringConvertible {
@@ -20,25 +20,30 @@ struct Options {
     private(set) var format = OutputFormat.table
     /// The categories to report. All of them unless --only or --exclude is given.
     private(set) var categories = Set(DeviceCategory.allCases)
+    /// Whether to describe the Mac itself. This follows --only and --exclude, but not --virtual and --physical.
+    private(set) var includesSystem = true
     /// Limits output to virtual devices when true and physical devices when false. Nil shows both.
     private(set) var isVirtual: Bool?
 
     static let usage = """
         Usage: \(PGM_NAME) [--json | --html] [--only LIST | --exclude LIST] [--virtual | --physical]
 
-        List physical and virtual devices.
+        Describe this Mac and list its physical and virtual devices.
 
         Options:
-          -j, --json          Save a JSON array to a file instead of printing tables
+          -j, --json          Save JSON to a file instead of printing tables
           -H, --html          Save a web page to a file instead of printing tables
-          -o, --only LIST     Show only these devices, separated by commas
-          -e, --exclude LIST  Show all devices except these, separated by commas
+          -o, --only LIST     Show only these, separated by commas
+          -e, --exclude LIST  Show everything except these, separated by commas
           -v, --virtual       Show only virtual devices
           -p, --physical      Show only physical devices
           -V, --version       Show the version
           -h, --help          Show this help
 
-        Devices: \(deviceNames)
+        LIST can contain: \(names.joined(separator: ", "))
+
+        "system" is the Mac itself: its name, model, chip, memory, macOS version and
+        core counts. --virtual and --physical do not affect it.
 
         --json and --html save to devices--YYMMDD.hhmmss.json or .html in the current
         directory and print the file's name.
@@ -66,7 +71,10 @@ struct Options {
         "-h": "--help"
     ]
 
-    private static let deviceNames = DeviceCategory.allCases.map(\.rawValue).joined(separator: ", ")
+    /// The name that stands for the Mac itself in --only and --exclude.
+    private static let systemName = "system"
+    /// Everything --only and --exclude accept.
+    private static let names = [systemName] + DeviceCategory.allCases.map(\.rawValue)
 
     /// Parses arguments, not including the program name. A help or version flag anywhere overrides the rest.
     init(arguments: [String]) throws {
@@ -78,8 +86,8 @@ struct Options {
             showsVersion = true
             return
         }
-        var selected: Set<DeviceCategory> = []
-        var excluded: Set<DeviceCategory> = []
+        var selected: Set<String> = []
+        var excluded: Set<String> = []
         var remaining = arguments[...]
         while let original = remaining.popFirst() {
             let argument = Self.longForm(of: original)
@@ -92,17 +100,18 @@ struct Options {
                 guard isVirtual == nil || isVirtual == wantsVirtual else { throw UsageError(description: "--virtual and --physical cannot be used together") }
                 isVirtual = wantsVirtual
             } else if let list = try Self.value(of: "--only", in: argument, remaining: &remaining) {
-                selected.formUnion(try Self.parseCategories(list, flag: "--only"))
+                selected.formUnion(try Self.parseNames(list, flag: "--only"))
             } else if let list = try Self.value(of: "--exclude", in: argument, remaining: &remaining) {
-                excluded.formUnion(try Self.parseCategories(list, flag: "--exclude"))
+                excluded.formUnion(try Self.parseNames(list, flag: "--exclude"))
             } else {
                 throw UsageError(description: "unknown argument: \(original)")
             }
         }
         guard selected.isEmpty || excluded.isEmpty else { throw UsageError(description: "--only and --exclude cannot be used together") }
-        if !selected.isEmpty { categories = selected }
-        categories.subtract(excluded)
-        guard !categories.isEmpty else { throw UsageError(description: "--exclude leaves no devices to show") }
+        let shown = selected.isEmpty ? Set(Self.names).subtracting(excluded) : selected
+        guard !shown.isEmpty else { throw UsageError(description: "--exclude leaves nothing to show") }
+        categories = categories.filter { shown.contains($0.rawValue) }
+        includesSystem = shown.contains(Self.systemName)
     }
 
     /// Reports whether any of the categories could contain a device that passes the filters.
@@ -126,16 +135,16 @@ struct Options {
     private static func value(of flag: String, in argument: String, remaining: inout ArraySlice<String>) throws -> String? {
         if argument.hasPrefix(flag + "=") { return String(argument.dropFirst(flag.count + 1)) }
         guard argument == flag else { return nil }
-        guard let list = remaining.popFirst() else { throw UsageError(description: "\(flag) needs a list of devices") }
+        guard let list = remaining.popFirst() else { throw UsageError(description: "\(flag) needs a list of names") }
         return list
     }
 
-    private static func parseCategories(_ list: String, flag: String) throws -> [DeviceCategory] {
+    private static func parseNames(_ list: String, flag: String) throws -> [String] {
         try list.split(separator: ",", omittingEmptySubsequences: false).map { item in
-            guard let text = String(item).nonBlank else { throw UsageError(description: "\(flag) has an empty device name") }
+            guard let text = String(item).nonBlank else { throw UsageError(description: "\(flag) has an empty name") }
             let name = text.lowercased().split(separator: " ").joined(separator: "-")
-            guard let category = DeviceCategory.allCases.first(where: { $0.rawValue == name }) else { throw UsageError(description: "unknown device: \(text)\nDevices: \(deviceNames)") }
-            return category
+            guard names.contains(name) else { throw UsageError(description: "unknown name: \(text)\nNames: \(names.joined(separator: ", "))") }
+            return name
         }
     }
 }

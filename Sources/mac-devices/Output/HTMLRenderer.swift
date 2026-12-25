@@ -9,27 +9,15 @@ struct HTMLRenderer {
     let categories: Set<DeviceCategory>
     /// Why a category could not be read. Shown in the page because a saved file loses what was printed to stderr.
     let failures: [DeviceCategory: String]
-    /// The Mac itself, described on both sides of its drawing.
-    let system: SystemInfo
+    /// The Mac itself, described on both sides of its drawing, or nil to leave it out.
+    let system: SystemInfo?
     let generatedAt: Date
 
-    /// Readable labels for detail keys. A key that is not listed is shown as is.
-    private static let labels = [
-        "available": "Available", "chainPosition": "Chain position", "channels": "Channels", "disk": "Disk", "fileSystem": "File system",
-        "hub": "Hub", "internal": "Internal", "kind": "Kind", "linkMbps": "Link speed", "macAddress": "MAC address", "mirrors": "Mirrors",
-        "model": "Model", "mountPoint": "Mount point", "parent": "Parent", "productID": "Product ID", "readOnly": "Read only",
-        "refreshHz": "Refresh rate", "removable": "Removable", "renderedPixels": "Rendered pixels", "resolution": "Resolution",
-        "sampleRateHz": "Sample rate", "serial": "Serial", "size": "Size", "vendorID": "Vendor ID", "vendorProductID": "Vendor:product"
-    ]
-
-    /// Flags shown as a status beside the name instead of as a detail. A nil "off" text means false is not worth showing.
-    private static let statuses: [(key: String, on: String, off: String?)] = [
-        ("connected", "Connected", "Not connected"), ("linkUp", "Link up", "Link down"), ("default", "Default", nil), ("main", "Main display", nil)
-    ]
+    /// A category and its devices.
+    private typealias Group = (category: DeviceCategory, devices: [Device])
 
     func render(_ devices: [Device]) -> String {
-        let groups = DeviceCategory.allCases.filter(categories.contains).map { category in (category: category, devices: devices.filter { $0.category == category }) }
-        let virtualCount = devices.count(where: \.isVirtual)
+        let groups: [Group] = DeviceCategory.allCases.filter(categories.contains).map { category in (category: category, devices: devices.filter { $0.category == category }) }
         return """
             <!DOCTYPE html>
             <html lang="en">
@@ -47,47 +35,66 @@ struct HTMLRenderer {
             <header>
             <div class="top"><span>Devices on this Mac</span><div><time datetime="\(generatedAt.ISO8601Format())">\(generatedAt.formatted(date: .long, time: .shortened).htmlSafe)</time>\(themeButtons)</div></div>
             <div class="stage">
-            \(identity)
+            \(system.map(identity) ?? "")
             <div class="mac">
-            <div class="lid"><div class="screen"><h1><b>\(devices.count)</b> \(devices.count == 1 ? "device" : "devices")</h1><p>\(devices.count - virtualCount) physical, \(virtualCount) virtual</p></div></div>
+            <div class="lid"><div class="screen">\(groups.isEmpty ? "<h1>This Mac</h1>" : deviceCount(devices))</div></div>
             <div class="deck"></div>
             </div>
-            \(compute)
+            \(system.map(compute) ?? "")
             </div>
-            <nav aria-label="Device types" style="--n:\(groups.count)">
-            \(cables(isPlugged: groups.map { !$0.devices.isEmpty }))
-            <ul>
-            \(groups.map { outlet($0.category, devices: $0.devices) }.joined(separator: "\n"))
-            </ul>
-            </nav>
+            \(groups.isEmpty ? "" : navigation(groups))
             </header>
-            \(toolbar(offersTypeFilter: virtualCount > 0 && virtualCount < devices.count))
-            <main>
-            \(groups.map { section($0.category, devices: $0.devices) }.joined(separator: "\n"))
-            <p id="no-match" role="status" hidden>No devices match.</p>
-            </main>
+            \(groups.isEmpty ? "" : list(groups))
             <footer><p>This page can include the hostname, serial numbers and MAC addresses. Check it before sharing.</p><p><a href="\(PGM_URL)">\(PGM_NAME)</a> v\(PGM_VERSION)</p></footer>
             <script>
-            \(HTMLAssets.script)
+            \(HTMLAssets.themeScript)
+            \(groups.isEmpty ? "" : HTMLAssets.deviceScript)
             </script>
             </body>
             </html>
             """
     }
 
+    /// The number of devices, shown on the screen of the drawing.
+    private func deviceCount(_ devices: [Device]) -> String {
+        let virtualCount = devices.count(where: \.isVirtual)
+        return "<h1><b>\(devices.count)</b> \(devices.count == 1 ? "device" : "devices")</h1><p>\(devices.count - virtualCount) physical, \(virtualCount) virtual</p>"
+    }
+
+    /// The cables and the outlets they lead to, which link to each category.
+    private func navigation(_ groups: [Group]) -> String {
+        """
+        <nav aria-label="Device types" style="--n:\(groups.count)">
+        \(cables(isPlugged: groups.map { !$0.devices.isEmpty }))
+        <ul>
+        \(groups.map { outlet($0.category, devices: $0.devices) }.joined(separator: "\n"))
+        </ul>
+        </nav>
+        """
+    }
+
+    /// The searchable list of devices, with its controls.
+    private func list(_ groups: [Group]) -> String {
+        let types = Set(groups.flatMap(\.devices).map(\.isVirtual))
+        return """
+            \(toolbar(offersTypeFilter: types.count == 2))
+            <main>
+            \(groups.map { section($0.category, devices: $0.devices) }.joined(separator: "\n"))
+            <p id="no-match" role="status" hidden>No devices match.</p>
+            </main>
+            """
+    }
+
     /// Which Mac this is, shown to the left of the drawing.
-    private var identity: String {
+    private func identity(_ system: SystemInfo) -> String {
         let hostname = system.hostname.map { "<li><b>\($0.htmlSafe)</b></li>" }
-        let lines = [system.modelName, system.chip, system.memory.map { "\($0) memory" }, system.osVersion].compactMap { $0.map { "<li>\($0.htmlSafe)</li>" } }
+        let lines = [system.modelName, system.chip, system.memoryText, system.osText].compactMap { $0.map { "<li>\($0.htmlSafe)</li>" } }
         return "<ul class=\"identity\" aria-label=\"This Mac\">\(([hostname].compactMap { $0 } + lines).joined())</ul>"
     }
 
     /// The Mac's processors, shown to the right of the drawing.
-    private var compute: String {
-        let groups = system.coreGroupSummary.map { " (\($0.htmlSafe))" } ?? ""
-        let lines = [(system.cpuCores, "CPU cores\(groups)"), (system.gpuCores, "GPU cores"), (system.neuralEngineCores, "ANE cores")].compactMap { count, label in
-            count.map { "<li><b>\($0)</b> \(label)</li>" }
-        }
+    private func compute(_ system: SystemInfo) -> String {
+        let lines = system.coreCounts.map { "<li><b>\($0.count)</b> \($0.label.htmlSafe)</li>" }
         return "<ul class=\"compute\" aria-label=\"Processors\">\(lines.joined())</ul>"
     }
 
@@ -138,9 +145,8 @@ struct HTMLRenderer {
 
     private func row(_ device: Device) -> String {
         let source = [device.manufacturer, device.transport].compactMap { $0?.htmlSafe }.joined(separator: " · ")
-        let statusKeys = Self.statuses.map(\.key)
-        let details = device.details.filter { !statusKeys.contains($0.key) }.sorted { $0.key < $1.key }
-        let pairs = details.map { "<div><dt>\((Self.labels[$0.key] ?? $0.key).htmlSafe)</dt><dd>\(text(for: $0.value, key: $0.key).htmlSafe)</dd></div>" }.joined()
+        let details = DeviceText.details(of: device).sorted { $0.key < $1.key }
+        let pairs = details.map { "<div><dt>\(DeviceText.label(for: $0.key).htmlSafe)</dt><dd>\(DeviceText.value($0.value, key: $0.key).htmlSafe)</dd></div>" }.joined()
         return """
             <li data-type="\(device.isVirtual ? "virtual" : "physical")">
             <div class="who"><h3>\(device.name.htmlSafe)</h3><p>\(source)</p>\(tags(device))</div>
@@ -151,11 +157,7 @@ struct HTMLRenderer {
     }
 
     private func tags(_ device: Device) -> String {
-        var tags = device.isVirtual ? ["<span class=\"virtual\">Virtual</span>"] : []
-        for status in Self.statuses {
-            guard case .flag(let isOn) = device.details[status.key], let label = isOn ? status.on : status.off else { continue }
-            tags.append("<span class=\"\(isOn ? "on" : "off")\">\(label)</span>")
-        }
+        let tags = DeviceText.statuses(of: device).map { "<span class=\"\($0.kind.rawValue)\">\($0.label)</span>" }
         return tags.isEmpty ? "" : "<p class=\"tags\">\(tags.joined())</p>"
     }
 
@@ -165,16 +167,6 @@ struct HTMLRenderer {
         // Rounded down so that a volume with any space left never reads as 100% used.
         let percentage = Int(Double(size - available) / Double(size) * 100)
         return "<div class=\"meter\"><div><i style=\"width:\(percentage)%\"></i></div><span>\(percentage)% used</span></div>"
-    }
-
-    /// The value with its unit, which the label no longer carries.
-    private func text(for value: DetailValue, key: String) -> String {
-        switch (key, value) {
-        case ("sampleRateHz", .number(let rate)): "\(DetailValue.number(rate / 1000)) kHz"
-        case ("refreshHz", _): "\(value) Hz"
-        case ("linkMbps", _): "\(value) Mbps"
-        default: value.description
-        }
     }
 
     private func icon(_ category: DeviceCategory) -> String {
