@@ -97,6 +97,12 @@ enum HTMLAssets {
         h2 b{color:var(--soft);font-weight:500;white-space:nowrap}
         section li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:10px 28px;padding:14px 0}
         section li:not([hidden])~li{border-top:1px solid var(--line)}
+        summary{padding:14px 0;color:var(--soft);cursor:pointer}
+        summary:hover{color:var(--ink)}
+        summary b{font-weight:500}
+        details li{border-top:1px solid var(--line)}
+        /* The search can hide every row above the summary, which would leave this line on its own. */
+        ul:has(>li:not([hidden]))+details{border-top:1px solid var(--line)}
         h3{font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
         .who p{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
         .who .tags{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;color:var(--ink)}
@@ -135,7 +141,7 @@ enum HTMLAssets {
         }
         @media(max-width:700px){section li{grid-template-columns:minmax(0,1fr)}.id{justify-content:start}#tools{position:static}.top div{flex:1 0 100%;justify-content:space-between}.top .theme{flex:none}html{scroll-padding-top:0}fieldset{flex:0 0 100%}fieldset label{flex:1;text-align:center}}
         @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cables{animation:none}nav i{transition:none}}
-        @media print{#tools,.theme,.id button{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{display:block}h2{position:static;break-after:avoid}section li{break-inside:avoid}}
+        @media print{#tools,.theme,.id button{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{display:block}h2{position:static;break-after:avoid}summary{break-after:avoid}section li{break-inside:avoid}}
         """
 
     /// Runs the theme buttons, which every page has.
@@ -188,6 +194,33 @@ enum HTMLAssets {
           rows: [...element.querySelectorAll('li')].map(row => ({row, texts: textsIn(row)}))
         }));
 
+        // Devices that are not in use are folded away. A search or a printout opens them, and then puts them back as they were.
+        const folds = [...document.querySelectorAll('main details')].map(element => ({
+          element,
+          count: element.querySelector('summary b'),
+          rows: [...element.querySelectorAll('li')]
+        }));
+        const keepFolds = () => {
+          const states = folds.map(({element}) => element.open);
+          return () => folds.forEach(({element}, index) => { element.open = states[index]; });
+        };
+        let restoreAfterFilter = null, restoreAfterPrint = null;
+
+        const countText = (shown, total) => shown === total ? shown : `${shown} of ${total}`;
+
+        const filterFolds = isFiltering => {
+          if (isFiltering) restoreAfterFilter ??= keepFolds();
+          for (const {element, count, rows} of folds) {
+            const shown = rows.filter(row => !row.hidden).length;
+            element.hidden = shown === 0;
+            count.textContent = countText(shown, rows.length);
+            if (isFiltering) element.open = true;
+          }
+          if (isFiltering) return;
+          restoreAfterFilter?.();
+          restoreAfterFilter = null;
+        };
+
         const matchRanges = (texts, forms) => texts.flatMap(({node, text}) => forms.flatMap(word => {
           const ranges = [];
           for (let start = text.indexOf(word); start !== -1; start = text.indexOf(word, start + word.length)) {
@@ -217,9 +250,10 @@ enum HTMLAssets {
             }
             if (shown > 0) matched.push(...titles);
             element.hidden = isFiltering && shown === 0;
-            count.textContent = shown === rows.length ? shown : `${shown} of ${rows.length}`;
+            count.textContent = countText(shown, rows.length);
             total += shown;
           }
+          filterFolds(isFiltering);
           document.getElementById('no-match').hidden = !isFiltering || total > 0;
           // Older browsers cannot highlight text without changing the page, so there the search only filters.
           if (!CSS.highlights) return;
@@ -258,7 +292,16 @@ enum HTMLAssets {
           if (event.key === '/' && document.activeElement !== search && !event.metaKey && !event.ctrlKey) { event.preventDefault(); search.focus(); }
           if (event.key === 'Escape') resetFilters();
         });
-        // Browsers can restore the controls after a reload.
+        addEventListener('beforeprint', () => {
+          restoreAfterPrint ??= keepFolds();
+          for (const {element} of folds) element.open = true;
+        });
+        addEventListener('afterprint', () => {
+          restoreAfterPrint?.();
+          restoreAfterPrint = null;
+        });
+        // Browsers can restore the controls after a reload or when going back, and some do it only after this script has run.
+        addEventListener('pageshow', applyFilters);
         applyFilters();
         }
         """

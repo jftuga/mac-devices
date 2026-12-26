@@ -106,7 +106,7 @@ Device types always appear in the same order, and text, JSON and HTML list the d
 | USB | ID, which puts each hub before the devices connected to it |
 | Thunderbolt | Position in the chain, then name, then ID |
 | Bluetooth | Connected devices first, then name, then ID |
-| Network interfaces | Interfaces with a link first, then BSD name |
+| Network interfaces | Interfaces with a link first and those without one last, then BSD name |
 
 Names ignore case, and numbers in names and BSD names are compared by value, so `disk2` comes before `disk10`.
 
@@ -121,6 +121,8 @@ Color is used only in a terminal, and never when `NO_COLOR` is set. Output sent 
 `--html` saves a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
 
 The top of the page describes the Mac itself, unless `system` is left out.
+
+Bluetooth devices that are not connected and network interfaces without a link are folded away at the end of their section. Click the line that counts them to show them. Searching, filtering and printing open them automatically. The browser's own search (Command-F) may not find text that is folded away, so use the search box instead.
 
 Press `/` to search and `Esc` to clear the search and filter. If a device type could not be read, the page says why.
 

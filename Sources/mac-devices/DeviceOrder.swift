@@ -35,10 +35,10 @@ enum DeviceOrder {
 }
 
 private extension Device {
-    /// 0 for a connected Bluetooth device or a network interface with a link, and 1 for any other.
+    /// 0 for a connected Bluetooth device or a network interface with a link, 2 for one without, and 1 when that is not reported.
     var activityRank: Int {
         for key in ["connected", "linkUp"] {
-            if case .flag(true) = details[key] { return 0 }
+            if case .flag(let isActive) = details[key] { return isActive ? 0 : 2 }
         }
         return 1
     }

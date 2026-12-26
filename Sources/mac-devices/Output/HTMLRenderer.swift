@@ -1,6 +1,6 @@
 // Formats devices as one self-contained HTML page: a drawing of the Mac wired to each category, then a searchable list.
 // All styles, icons and scripts are inline and the page blocks network requests, so the file works offline.
-// Everything except search, filtering, copying and switching theme also works without JavaScript.
+// Everything except search, filtering, copying, switching theme and unfolding for print also works without JavaScript.
 import Foundation
 
 /// Renders devices as a standalone web page.
@@ -134,13 +134,27 @@ struct HTMLRenderer {
 
     private func section(_ category: DeviceCategory, devices: [Device]) -> String {
         let failure = failures[category].map { "<p class=\"failure\">Could not be read: \($0.htmlSafe)</p>" }
-        let content = devices.isEmpty ? failure ?? "<p class=\"none\">None found</p>" : "<ul>\n\(devices.map(row).joined(separator: "\n"))\n</ul>"
+        let content = devices.isEmpty ? failure ?? "<p class=\"none\">None found</p>" : rows(devices)
         return """
             <section id="\(category.rawValue)">
             <h2>\(icon(category))<span>\(category.title)</span> <b>\(devices.count)</b></h2>
             \(content)
             </section>
             """
+    }
+
+    /// The rows of a category. Devices that are not connected or have no link are folded away below the others.
+    private func rows(_ devices: [Device]) -> String {
+        let inactive = devices.compactMap { device in DeviceText.inactiveLabel(of: device).map { (device: device, label: $0) } }
+        let active = devices.filter { DeviceText.inactiveLabel(of: $0) == nil }
+        // Each category has at most one such status, so the first label describes them all.
+        let folded = inactive.first.map { "<details>\n<summary>\($0.label) (<b>\(inactive.count)</b>)</summary>\n\(rowList(inactive.map(\.device)))\n</details>" }
+        // One element around both keeps them in the same column of the section.
+        return "<div>\n\([active.isEmpty ? nil : rowList(active), folded].compactMap { $0 }.joined(separator: "\n"))\n</div>"
+    }
+
+    private func rowList(_ devices: [Device]) -> String {
+        "<ul>\n\(devices.map(row).joined(separator: "\n"))\n</ul>"
     }
 
     private func row(_ device: Device) -> String {
