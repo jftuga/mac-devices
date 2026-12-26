@@ -5,3 +5,5 @@ DerivedData/
 .DS_Store
 devices--*.html
 devices--*.json
+__pycache__/
+docs/create_screenshot/*.png
