@@ -59,7 +59,8 @@ jobs:
           fi
           DIR="${APP_NAME}_${VERSION}"
           mkdir "$DIR"
-          cp "$BIN_PATH" LICENSE README.md KNOWN_ISSUES.md "$DIR/"
+          # README.md shows an image from docs. A slash after docs would copy its files without the folder.
+          cp -R "$BIN_PATH" LICENSE README.md KNOWN_ISSUES.md docs "$DIR/"
           tar -cJf "${DIR}.tar.xz" "$DIR"
           shasum -a 256 "${DIR}.tar.xz" | tee "${DIR}.tar.xz.sha256"
           echo "TARBALL=${DIR}.tar.xz" >> "$GITHUB_ENV"

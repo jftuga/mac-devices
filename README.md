@@ -4,6 +4,10 @@ A macOS command-line tool that describes your Mac and lists its physical and vir
 
 It reads macOS frameworks directly and has no third-party dependencies.
 
+![Web page saved by mac-devices --html: a drawing of a Mac connected to each device type, above a searchable list of devices](docs/screenshot-light.png)
+
+The web page saved by `mac-devices --html`. The hostname, user name and hardware IDs in this screenshot are fictitious, and only some device types are listed to keep it short.
+
 ## Install
 
 ```
@@ -20,13 +24,14 @@ The released binary needs an Apple Silicon Mac. On an Intel Mac, build from sour
 ## Build
 
 ```
-make          # optimized build: .build/release/mac-devices
-make debug    # debug build: .build/debug/mac-devices
-make run      # build, then list all devices
-make html     # build, then write .build/release/devices--YYMMDD.hhmmss.html
-make json     # build, then write .build/release/devices--YYMMDD.hhmmss.json
-make test     # run the unit tests
-make clean    # remove build output
+make            # optimized build: .build/release/mac-devices
+make debug      # debug build: .build/debug/mac-devices
+make run        # build, then list all devices
+make html       # build, then write .build/release/devices--YYMMDD.hhmmss.html
+make json       # build, then write .build/release/devices--YYMMDD.hhmmss.json
+make test       # run the unit tests
+make clean      # remove build output
+make screenshot # recreate the image above, see docs/create_screenshot
 ```
 
 ## Usage
