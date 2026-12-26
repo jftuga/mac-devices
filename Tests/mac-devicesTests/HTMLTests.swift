@@ -44,6 +44,28 @@ struct HTMLTests {
         if let expected { #expect(page.contains(expected)) }
     }
 
+    @Test(arguments: [(.network, "linkUp", "Link down"), (.bluetooth, "connected", "Not connected")] as [(DeviceCategory, String, String)])
+    func inactiveDevicesAreFoldedAway(category: DeviceCategory, key: String, label: String) throws {
+        let states: [(name: String, details: [String: DetailValue])] = [("Active", [key: .flag(true)]), ("Unknown", [:]), ("Idle 1", [key: .flag(false)]), ("Idle 2", [key: .flag(false)])]
+        let page = render(states.map { makeDevice(category, name: $0.name, details: $0.details) }, categories: [category])
+        let parts = page.components(separatedBy: "<details>")
+        try #require(parts.count == 2)
+        for name in ["Active", "Unknown"] { #expect(parts[0].contains("<h3>\(name)</h3>")) }
+        for name in ["Idle 1", "Idle 2"] { #expect(parts[1].contains("<h3>\(name)</h3>")) }
+        #expect(parts[1].contains("<summary>\(label) (<b>2</b>)</summary>"))
+        #expect(parts[0].contains("</span> <b>4</b></h2>"))
+    }
+
+    @Test func sectionWithOnlyInactiveDevicesIsStillFolded() {
+        let page = render([makeDevice(.bluetooth, details: ["connected": .flag(false)])], categories: [.bluetooth])
+        #expect(page.contains("<div>\n<details>\n<summary>Not connected (<b>1</b>)</summary>"))
+    }
+
+    @Test func devicesWithoutAnInactiveStateAreNotFolded() {
+        let page = render([makeDevice(.audioOutput, details: ["default": .flag(false)]), makeDevice(.display, details: ["main": .flag(false)])], categories: [.audioOutput, .display])
+        #expect(!page.contains("<details>"))
+    }
+
     @Test func macIsDescribedBesideItsDrawing() {
         let groups = [CoreGroup(name: "Efficiency", count: 6), CoreGroup(name: "Performance", count: 4)]
         let page = render([], categories: [.usb], system: SystemInfo(hostname: "studio", chip: "Apple M4", memory: 34_359_738_368, osVersion: "26.7.3", cpuCores: 10, coreGroups: groups, gpuCores: 10, neuralEngineCores: 16))

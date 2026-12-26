@@ -55,6 +55,11 @@ enum DeviceText {
         }
     }
 
+    /// Why a device is not in use, such as "Link down", or nil when it is in use or does not report it.
+    static func inactiveLabel(of device: Device) -> String? {
+        statuses(of: device).first { $0.kind == .off }?.label
+    }
+
     /// The value with its unit, which the label does not carry.
     static func value(_ value: DetailValue, key: String) -> String {
         switch (key, value) {

@@ -51,14 +51,14 @@ struct DeviceOrderTests {
     }
 
     @Test func networkInterfacesWithALinkComeFirst() {
-        // An interface whose link state is not reported is treated as having no link.
+        // An interface whose link state is not reported comes between those with and without a link.
         let devices = [
             makeDevice(.network, identifier: "en10", details: ["linkUp": .flag(false)]),
             makeDevice(.network, identifier: "en2"),
             makeDevice(.network, identifier: "en5", details: ["linkUp": .flag(true)]),
             makeDevice(.network, identifier: "bridge0", details: ["linkUp": .flag(false)])
         ]
-        #expect(sortedIDs(devices) == ["en5", "bridge0", "en2", "en10"])
+        #expect(sortedIDs(devices) == ["en5", "en2", "bridge0", "en10"])
     }
 
     private func sortedIDs(_ devices: [Device]) -> [String] {
