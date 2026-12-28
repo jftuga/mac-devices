@@ -98,6 +98,19 @@ struct HTMLTests {
         #expect(page.contains("<fieldset>") == isOffered)
     }
 
+    @Test func everyCategoryHasACheckedCheckbox() {
+        let page = render([makeDevice(.volume)], categories: Set(DeviceCategory.allCases))
+        #expect(page.components(separatedBy: "<input type=\"checkbox\"").count - 1 == DeviceCategory.allCases.count)
+        #expect(page.contains("<label><input type=\"checkbox\" name=\"category\" value=\"volumes\" checked><span>Volumes</span></label>"))
+        #expect(page.contains("<label class=\"empty\"><input type=\"checkbox\" name=\"category\" value=\"network\" checked><span>Network</span></label>"))
+    }
+
+    @Test func categoryFilterCoversOnlyRequestedCategories() {
+        let page = render([], categories: [.usb, .camera])
+        #expect(page.components(separatedBy: "<input type=\"checkbox\"").count - 1 == 2)
+        #expect(!render([], categories: [.usb]).contains("<fieldset id=\"categories\">"))
+    }
+
     @Test func pageLoadsNothingExternal() {
         let page = render([], categories: Set(DeviceCategory.allCases))
         #expect(page.contains("default-src 'none'"))

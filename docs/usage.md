@@ -37,13 +37,15 @@ Color is used only in a terminal, and never when `NO_COLOR` is set. Output sent 
 
 ## HTML output
 
-`--html` saves a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, and buttons that copy IDs.
+`--html` saves a single page with everything inline. It loads nothing from the network, so it can be opened offline or sent as one file. It follows the light or dark setting of the system unless you pick one with the sun and moon buttons, and has a search box that highlights matches as you type, a filter for physical and virtual devices, a checkbox that shows or hides each device type, and buttons that copy IDs.
 
 The top of the page describes the Mac itself, unless `system` is left out.
 
 Bluetooth devices that are not connected and network interfaces without a link are folded away at the end of their section. Click the line that counts them to show them. Searching, filtering and printing open them automatically. The browser's own search (Command-F) may not find text that is folded away, so use the search box instead.
 
-Press `/` to search and `Esc` to clear the search and filter. If a device type could not be read, the page says why.
+Uncheck a device type to hide its section, or use "All" and "None" to change every type at once. The search only covers the types that are checked, and only those are printed. The counts at the top of the page always include every type. Clicking a device type at the top checks it again if it was hidden. A page with a single device type has no checkboxes.
+
+Press `/` to search and `Esc` to clear the search and the physical or virtual filter. `Esc` does not change the checkboxes. If a device type could not be read, the page says why.
 
 ## How virtual devices are identified
 

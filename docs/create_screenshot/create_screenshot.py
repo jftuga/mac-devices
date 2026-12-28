@@ -16,17 +16,15 @@ import tempfile
 from pathlib import Path
 
 from page_sanitizer import PageSanitizer
-from playwright.sync_api import Browser, sync_playwright
+from playwright.sync_api import Browser, Page, sync_playwright
 
 OUTPUT_PATH = Path(__file__).parent / "screenshot-light.png"
 # Wide enough that UUIDs fit on one line. A wider page would make the text too small once GitHub shrinks the image.
 PAGE_WIDTH = 1280
 # Twice the pixels keeps the text sharp on Retina displays.
 PIXEL_RATIO = 2
-# The device types to list, in the order of the page. The others are hidden to keep the image short, but the header still counts them.
-SECTIONS = ("displays", "disks", "bluetooth", "network")
-# Uses the same attribute as the search box of the page, so the lines between sections stay correct.
-HIDE_OTHER_SECTIONS = "(elements, shown) => elements.forEach(element => { element.hidden = !shown.includes(element.id); })"
+# The device types to list, in the order of the page. The others are unchecked to keep the image short, but the header still counts them.
+SECTIONS = ("displays", "thunderbolt", "network")
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -61,6 +59,24 @@ def generate_page(binary: Path) -> str:
         return (Path(directory) / result.stdout.strip()).read_text(encoding="utf-8")
 
 
+def select_sections(page: Page) -> None:
+    """Checks only the chosen device types, with the page's own controls so that the checkboxes match the list.
+
+    Args:
+        page: The open page.
+
+    Raises:
+        RuntimeError: If a chosen device type has no checkbox.
+    """
+    page.locator("#categories button[value=none]").click()
+    for section in SECTIONS:
+        label = page.locator(f"#categories label:has([value={section}])")
+        if label.count() != 1:
+            raise RuntimeError(f"the page has no checkbox for {section}")
+        # The checkbox itself is invisible, so its label is clicked instead.
+        label.click()
+
+
 def take_screenshot(browser: Browser, page_html: str) -> None:
     """Saves an image of the header and the chosen sections.
 
@@ -73,7 +89,9 @@ def take_screenshot(browser: Browser, page_html: str) -> None:
     """
     page = browser.new_page(viewport={"width": PAGE_WIDTH, "height": 1000}, device_scale_factor=PIXEL_RATIO, color_scheme="light")
     page.set_content(page_html)
-    page.locator("main section").evaluate_all(HIDE_OTHER_SECTIONS, SECTIONS)
+    select_sections(page)
+    # Moves the pointer away, so that no control is drawn as if it were pointed at.
+    page.mouse.move(0, 0)
     boxes = [section.bounding_box() for section in page.locator("main section:not([hidden])").all()]
     bottoms = [box["y"] + box["height"] for box in boxes if box is not None]
     if len(bottoms) != len(SECTIONS):

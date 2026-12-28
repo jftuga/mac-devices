@@ -34,7 +34,7 @@ enum HTMLAssets {
         @media screen{:root[data-theme=dark]{\(darkColors)}}
         *{box-sizing:border-box;min-width:0}
         [hidden]{display:none!important}
-        html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+        html{--clearance:calc(var(--tools-height,69px) + 15px);scroll-behavior:smooth;scroll-padding-top:var(--clearance);-webkit-text-size-adjust:100%}
         body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
         h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0;border:0}
         ul{list-style:none}
@@ -81,6 +81,8 @@ enum HTMLAssets {
 
         ::highlight(search){background-color:#ffe066;color:#10242b}
         #tools{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:10px 16px;padding:12px max(4vw,16px,(100vw - 1240px)/2);background:var(--bg);border-bottom:1px solid var(--line)}
+        /* The page's scroll padding treats the area behind the toolbar as out of view, so focusing a control there would scroll the page. This moves the area that has to be in view below the padding. */
+        #tools *{scroll-margin:calc(-1*var(--clearance)) 0 var(--clearance)}
         #search{flex:1 1 260px;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--field);color:inherit;font:inherit;-webkit-appearance:none;appearance:none}
         #search::placeholder{color:var(--soft);opacity:1}
         fieldset{display:flex;padding:3px;border-radius:12px;background:var(--field)}
@@ -88,11 +90,24 @@ enum HTMLAssets {
         fieldset span{display:block;padding:7px 16px;border-radius:9px;font-size:15px;cursor:pointer}
         fieldset :checked+span{background:var(--accent);color:var(--bg);font-weight:600}
         fieldset :focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+        #categories{flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:6px;padding:0;background:none}
+        #categories label{flex:none}
+        #categories span{position:relative;display:flex;align-items:center;gap:7px;padding:5px 10px 5px 8px;border-radius:9px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft);font-size:14px;font-weight:400;white-space:nowrap}
+        #categories span::before{content:"";width:14px;height:14px;flex:none;border:1.5px solid var(--soft);border-radius:4px}
+        #categories :checked+span{background:var(--field);box-shadow:none;color:var(--ink)}
+        #categories :checked+span::before{border-color:var(--accent);background:var(--accent)}
+        /* The tick is drawn, because a character would be read out as part of the label. */
+        #categories :checked+span::after{content:"";position:absolute;left:13px;top:calc(50% - 5px);width:4px;height:8px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+        #categories .empty span{color:var(--soft)}
+        #categories .empty span::before,#categories .empty span::after{opacity:.5}
+        #categories div{display:flex;margin-left:auto}
+        #categories button{padding:5px 9px;border:0;border-radius:9px;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+        #categories button:hover{background:var(--field)}
 
         main{max-width:1240px;margin:auto;padding:16px 0 56px;width:calc(100% - 2*max(4vw,16px))}
         section{display:grid;grid-template-columns:210px minmax(0,1fr);gap:0 32px;padding:28px 0 12px}
         section:not([hidden])~section{border-top:1px solid var(--line)}
-        h2{position:sticky;top:96px;align-self:start;display:flex;gap:10px;padding:12px 0;font:600 19px/1.25 var(--round)}
+        h2{position:sticky;top:calc(var(--clearance) + 12px);align-self:start;display:flex;gap:10px;padding:12px 0;font:600 19px/1.25 var(--round)}
         h2 .icon{color:var(--accent)}
         h2 b{color:var(--soft);font-weight:500;white-space:nowrap}
         section li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:10px 28px;padding:14px 0}
@@ -139,7 +154,9 @@ enum HTMLAssets {
         nav a{flex-direction:row;text-align:left;gap:12px;padding:0}
         nav b{display:inline;font-size:18px}
         }
-        @media(max-width:700px){section li{grid-template-columns:minmax(0,1fr)}.id{justify-content:start}#tools{position:static}.top div{flex:1 0 100%;justify-content:space-between}.top .theme{flex:none}html{scroll-padding-top:0}fieldset{flex:0 0 100%}fieldset label{flex:1;text-align:center}}
+        @media(max-width:700px){section li{grid-template-columns:minmax(0,1fr)}.id{justify-content:start}.top div{flex:1 0 100%;justify-content:space-between}.top .theme{flex:none}fieldset{flex:0 0 100%}fieldset label{flex:1;text-align:center}}
+        /* Here the toolbar would cover too much of the window. */
+        @media(max-width:700px),(max-height:500px){html{--clearance:0px}#tools{position:static}}
         @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cables{animation:none}nav i{transition:none}}
         @media print{#tools,.theme,.id button{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{display:block}h2{position:static;break-after:avoid}summary{break-after:avoid}section li{break-inside:avoid}}
         """
@@ -206,6 +223,10 @@ enum HTMLAssets {
         };
         let restoreAfterFilter = null, restoreAfterPrint = null;
 
+        // There are no checkboxes when the page has only one device type.
+        const checkboxes = [...tools.querySelectorAll('[name=category]')];
+        const noMatch = document.getElementById('no-match');
+
         const countText = (shown, total) => shown === total ? shown : `${shown} of ${total}`;
 
         const filterFolds = isFiltering => {
@@ -234,11 +255,16 @@ enum HTMLAssets {
 
         const applyFilters = () => {
           const words = wordsIn(search.value);
-          const type = tools.querySelector(':checked')?.value ?? '';
+          const type = tools.querySelector('[name=type]:checked')?.value ?? '';
           const isFiltering = words.length > 0 || type !== '';
+          const unchecked = new Set(checkboxes.filter(checkbox => !checkbox.checked).map(checkbox => checkbox.value));
           const matched = [];
           let total = 0;
           for (const {element, titles, count, rows} of sections) {
+            if (unchecked.has(element.id)) {
+              element.hidden = true;
+              continue;
+            }
             let shown = 0;
             for (const {row, texts} of rows) {
               const searchable = [...titles, ...texts];
@@ -254,7 +280,9 @@ enum HTMLAssets {
             total += shown;
           }
           filterFolds(isFiltering);
-          document.getElementById('no-match').hidden = !isFiltering || total > 0;
+          const isNothingChecked = unchecked.size === sections.length;
+          noMatch.textContent = isNothingChecked ? 'No device types are selected.' : unchecked.size > 0 ? 'No devices match. Some device types are hidden.' : 'No devices match.';
+          noMatch.hidden = !isNothingChecked && (!isFiltering || total > 0);
           // Older browsers cannot highlight text without changing the page, so there the search only filters.
           if (!CSS.highlights) return;
           const highlight = new Highlight();
@@ -262,7 +290,13 @@ enum HTMLAssets {
           CSS.highlights.set('search', highlight);
         };
 
-        const resetFilters = () => { tools.reset(); applyFilters(); };
+        // Leaves the checkboxes alone, so that clearing a search does not undo a selection of device types.
+        const clearFilters = () => {
+          search.value = '';
+          const anyType = tools.querySelector('[name=type][value=""]');
+          if (anyType) anyType.checked = true;
+          applyFilters();
+        };
 
         const copy = async button => {
           const code = button.previousElementSibling;
@@ -284,13 +318,30 @@ enum HTMLAssets {
           button.hidden = false;
           button.addEventListener('click', () => copy(button));
         }
+        for (const button of tools.querySelectorAll('button')) {
+          button.addEventListener('click', () => {
+            for (const checkbox of checkboxes) checkbox.checked = button.value === 'all';
+            applyFilters();
+          });
+        }
+        // The toolbar gets taller when its controls wrap, and the headings below it have to stay clear of it.
+        const measureTools = () => document.documentElement.style.setProperty('--tools-height', `${tools.offsetHeight}px`);
+        // The observer first reports after this script, which is too late for a link to a section that is followed right away.
+        measureTools();
+        new ResizeObserver(measureTools).observe(tools);
         // A filter could have hidden the section a device type links to.
-        document.querySelector('nav').addEventListener('click', event => { if (event.target.closest('a')) resetFilters(); });
+        document.querySelector('nav').addEventListener('click', event => {
+          const link = event.target.closest('a');
+          if (!link) return;
+          const checkbox = checkboxes.find(({value}) => link.hash === `#${value}`);
+          if (checkbox) checkbox.checked = true;
+          clearFilters();
+        });
         document.addEventListener('keydown', event => {
           // Escape also cancels text being composed with an input method, such as Japanese.
           if (event.isComposing) return;
           if (event.key === '/' && document.activeElement !== search && !event.metaKey && !event.ctrlKey) { event.preventDefault(); search.focus(); }
-          if (event.key === 'Escape') resetFilters();
+          if (event.key === 'Escape') clearFilters();
         });
         addEventListener('beforeprint', () => {
           restoreAfterPrint ??= keepFolds();

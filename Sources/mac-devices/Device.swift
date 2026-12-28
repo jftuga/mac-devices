@@ -32,6 +32,16 @@ enum DeviceCategory: String, CaseIterable, Encodable {
         }
     }
 
+    /// The title without qualifiers, for places with little room.
+    var shortTitle: String {
+        switch self {
+        case .volume: "Volumes"
+        case .bluetooth: "Bluetooth"
+        case .network: "Network"
+        case .camera, .microphone, .audioOutput, .display, .disk, .usb, .thunderbolt: title
+        }
+    }
+
     /// False for categories whose devices are always reported as physical.
     var canBeVirtual: Bool {
         switch self {
