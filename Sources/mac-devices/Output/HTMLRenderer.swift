@@ -77,7 +77,7 @@ struct HTMLRenderer {
     private func list(_ groups: [Group]) -> String {
         let types = Set(groups.flatMap(\.devices).map(\.isVirtual))
         return """
-            \(toolbar(offersTypeFilter: types.count == 2))
+            \(toolbar(groups, offersTypeFilter: types.count == 2))
             <main>
             \(groups.map { section($0.category, devices: $0.devices) }.joined(separator: "\n"))
             <p id="no-match" role="status" hidden>No devices match.</p>
@@ -123,13 +123,24 @@ struct HTMLRenderer {
         return "<li><a\(devices.isEmpty ? " class=\"empty\"" : "") href=\"#\(category.rawValue)\"><i>\(icon(category))</i><span>\(category.title) <b>\(devices.count)</b>\(note)</span></a></li>"
     }
 
-    /// The search and filter controls, which the script reveals. The type filter is left out when it would change nothing.
-    private func toolbar(offersTypeFilter: Bool) -> String {
+    /// The search and filter controls, which the script reveals. Filters that would change nothing are left out.
+    private func toolbar(_ groups: [Group], offersTypeFilter: Bool) -> String {
         let choices = [("", "All"), ("physical", "Physical"), ("virtual", "Virtual")].map { value, label in
             "<label><input type=\"radio\" name=\"type\" value=\"\(value)\"\(value.isEmpty ? " checked" : "")><span>\(label)</span></label>"
         }
         let typeFilter = offersTypeFilter ? "<fieldset><legend>Type</legend>\(choices.joined())</fieldset>" : ""
-        return "<form id=\"tools\" role=\"search\" hidden><input id=\"search\" type=\"search\" placeholder=\"Search names, IDs and details\" aria-label=\"Search devices\" autocomplete=\"off\" spellcheck=\"false\">\(typeFilter)</form>"
+        return "<form id=\"tools\" role=\"search\" hidden><input id=\"search\" type=\"search\" placeholder=\"Search names, IDs and details\" aria-label=\"Search devices\" autocomplete=\"off\" spellcheck=\"false\">\(typeFilter)\(groups.count > 1 ? categoryFilter(groups) : "")</form>"
+    }
+
+    /// A checkbox that shows or hides each category, with buttons that change all of them.
+    private func categoryFilter(_ groups: [Group]) -> String {
+        let choices = groups.map { category, devices in
+            "<label\(devices.isEmpty ? " class=\"empty\"" : "")><input type=\"checkbox\" name=\"category\" value=\"\(category.rawValue)\" checked><span>\(category.shortTitle)</span></label>"
+        }
+        let buttons = [("all", "All", "Show all device types"), ("none", "None", "Show none of the device types")].map { value, label, description in
+            "<button type=\"button\" value=\"\(value)\" aria-label=\"\(description)\" title=\"\(description)\">\(label)</button>"
+        }
+        return "<fieldset id=\"categories\"><legend>Device types</legend>\(choices.joined())<div>\(buttons.joined())</div></fieldset>"
     }
 
     private func section(_ category: DeviceCategory, devices: [Device]) -> String {
