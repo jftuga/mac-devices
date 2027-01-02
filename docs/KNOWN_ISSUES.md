@@ -29,11 +29,11 @@ A virtual display that copies the vendor and product ID of a connected monitor w
 
 External displays on Intel Macs show `External` instead of the connection type, and have no `serial`. No source for either has been found there.
 
-The model name, GPU cores and ANE cores are also left out there, because their sources exist only on Apple silicon.
+The model name, GPU cores and Neural Engine cores are also left out there, because their sources exist only on Apple silicon.
 
 ## Core counts checked on two chips
 
-The model name and the GPU and ANE core counts come from undocumented IOKit properties, checked only on an M4 MacBook Air and an M4 Pro MacBook Pro. If another chip or a later macOS version names them differently, they are left out of the output.
+The model name and the GPU and Neural Engine core counts come from undocumented IOKit properties, checked only on an M4 MacBook Air and an M4 Pro MacBook Pro. If another chip or a later macOS version names them differently, they are left out of the output.
 
 ## Bluetooth devices that may be missing
 
