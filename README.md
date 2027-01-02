@@ -44,7 +44,7 @@ $ mac-devices --only system,audio-outputs
 my-mac
 MacBook Air (13-inch, M4, 2025)    10 CPU cores (6E/4P)
 Apple M4, 32 GB memory             10 GPU cores
-macOS 26.7.3                       16 ANE cores
+macOS 26.7.3                       16 Neural Engine cores
 
 Audio outputs (2)
   NAME                  STATUS   CHANNELS  SAMPLE RATE  TRANSPORT  MANUFACTURER            ID

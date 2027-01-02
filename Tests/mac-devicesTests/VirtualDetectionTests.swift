@@ -1,4 +1,4 @@
-// Tests the rules that decide whether a display, camera or audio device is virtual.
+// Tests the rules that decide whether a device is virtual, and the names given to transports.
 import CoreAudio
 import Testing
 @testable import mac_devices
@@ -68,6 +68,12 @@ struct VirtualDetectionTests {
     @Test(arguments: [("Bridge", true), ("VLAN", true), ("Bond", true), ("Ethernet", false), ("IEEE80211", false), ("Unknown", false)])
     func softwareNetworkInterfacesAreVirtual(type: String, expected: Bool) {
         #expect(NetworkCollector.isVirtual(type: type) == expected)
+    }
+
+    @Test(arguments: [("Virtual Interface", true, "Virtual"), ("USB", false, "USB"), ("Apple Fabric", false, "Apple Fabric")])
+    func diskImagesAreVirtual(protocolName: String, isVirtual: Bool, transport: String) {
+        #expect(DiskCatalog.isVirtual(protocolName: protocolName) == isVirtual)
+        #expect(DiskCatalog.transportName(protocolName: protocolName) == transport)
     }
 
     @Test func transportNamesFallBackToTheRawCode() {

@@ -69,13 +69,13 @@ struct HTMLTests {
     @Test func macIsDescribedBesideItsDrawing() {
         let groups = [CoreGroup(name: "Efficiency", count: 6), CoreGroup(name: "Performance", count: 4)]
         let page = render([], categories: [.usb], system: SystemInfo(hostname: "studio", chip: "Apple M4", memory: 34_359_738_368, osVersion: "26.7.3", cpuCores: 10, coreGroups: groups, gpuCores: 10, neuralEngineCores: 16))
-        for line in ["<b>studio</b>", "<li>Apple M4</li>", "<li>32 GB memory</li>", "<li>macOS 26.7.3</li>", "<b>10</b> CPU cores (6E/4P)", "<b>10</b> GPU cores", "<b>16</b> ANE cores"] { #expect(page.contains(line)) }
+        for line in ["<b>studio</b>", "<li>Apple M4</li>", "<li>32 GB memory</li>", "<li>macOS 26.7.3</li>", "<b>10</b> CPU cores (6E/4P)", "<b>10</b> GPU cores", "<b>16</b> Neural Engine cores"] { #expect(page.contains(line)) }
     }
 
     @Test func missingSystemValuesAreLeftOut() {
         let page = render([], categories: [.usb], system: SystemInfo(cpuCores: 8))
         #expect(page.contains("<b>8</b> CPU cores</li>"))
-        for text in ["GPU cores", "ANE cores", " memory</li>"] { #expect(!page.contains(text)) }
+        for text in ["GPU cores", "Neural Engine cores", " memory</li>"] { #expect(!page.contains(text)) }
     }
 
     @Test func macIsLeftOutWhenNotRequested() {

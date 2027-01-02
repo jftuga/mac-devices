@@ -6,7 +6,7 @@ The [README](../README.md) lists the options. The JSON fields are described in [
 
 The `LIST` given to `--only` or `--exclude` is separated by commas and ignores case.
 
-`system` is the Mac itself: local hostname, model, chip, memory, macOS version, and the number of CPU, GPU and Neural Engine (ANE) cores. `6E/4P` means six efficiency and four performance cores. Anything macOS does not report is left out. `--virtual` and `--physical` do not affect it.
+`system` is the Mac itself: local hostname, model, chip, memory, macOS version, and the number of CPU, GPU and Neural Engine cores. `6E/4P` means six efficiency and four performance cores. Anything macOS does not report is left out. `--virtual` and `--physical` do not affect it.
 
 In scripts, prefer `--only`. Device types added in later versions will appear in `--exclude` output.
 

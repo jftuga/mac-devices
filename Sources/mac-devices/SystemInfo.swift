@@ -38,7 +38,7 @@ struct SystemInfo: Encodable {
     /// The core counts macOS reports, each with its label, such as 10 and "CPU cores (6E/4P)".
     var coreCounts: [(count: Int, label: String)] {
         let groups = coreGroupSummary.map { " (\($0))" } ?? ""
-        return [(cpuCores, "CPU cores\(groups)"), (gpuCores, "GPU cores"), (neuralEngineCores, "ANE cores")].compactMap { count, label in count.map { ($0, label) } }
+        return [(cpuCores, "CPU cores\(groups)"), (gpuCores, "GPU cores"), (neuralEngineCores, "Neural Engine cores")].compactMap { count, label in count.map { ($0, label) } }
     }
 
     /// The core groups in short form, such as "6E/4P", or nil when there is only one kind of core.

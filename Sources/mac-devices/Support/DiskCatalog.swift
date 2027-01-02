@@ -26,6 +26,16 @@ struct DiskCatalog {
         return disks.first { $0.identifier == name }
     }
 
+    /// Reports whether a DiskArbitration protocol name is the one macOS gives disk images.
+    static func isVirtual(protocolName: String) -> Bool {
+        protocolName == "Virtual Interface"
+    }
+
+    /// Names how a disk is attached. Disk images get the name that virtual devices have in every other category.
+    static func transportName(protocolName: String) -> String {
+        isVirtual(protocolName: protocolName) ? "Virtual" : protocolName
+    }
+
     /// True for a whole disk or disk image, and false for partitions and synthesized APFS disks.
     private static func isBackingDisk(_ entry: IORegistryEntry) -> Bool {
         entry.property("Whole") == true && !entry.conforms(to: "AppleAPFSMedia")
@@ -34,7 +44,7 @@ struct DiskCatalog {
     private static func makeDisk(_ entry: IORegistryEntry, session: DASession) -> Device? {
         guard let bsdName: String = entry.property("BSD Name"), let disk = DADiskCreateFromIOMedia(kCFAllocatorDefault, session, entry.object) else { return nil }
         let description = DADiskCopyDescription(disk) as? [CFString: Any] ?? [:]
-        let transport = description[kDADiskDescriptionDeviceProtocolKey] as? String
+        let protocolName = description[kDADiskDescriptionDeviceProtocolKey] as? String
         var details: [String: DetailValue] = [:]
         if let size = description[kDADiskDescriptionMediaSizeKey] as? Int { details["size"] = .bytes(size) }
         if let isInternal = description[kDADiskDescriptionDeviceInternalKey] as? Bool { details["internal"] = .flag(isInternal) }
@@ -44,8 +54,8 @@ struct DiskCatalog {
             name: text(description[kDADiskDescriptionDeviceModelKey]) ?? text(description[kDADiskDescriptionMediaNameKey]) ?? bsdName,
             manufacturer: text(description[kDADiskDescriptionDeviceVendorKey])?.manufacturerName,
             identifier: bsdName,
-            transport: transport,
-            isVirtual: transport == "Virtual Interface",
+            transport: protocolName.map(transportName),
+            isVirtual: protocolName.map(isVirtual) ?? false,
             details: details
         )
     }
